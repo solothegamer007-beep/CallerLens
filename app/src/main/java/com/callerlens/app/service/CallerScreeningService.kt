@@ -195,6 +195,50 @@ class CallerScreeningService : CallScreeningService() {
             }
         }
 
+        fun postSpamSmsNotification(context: Context, info: CallerInfo, snippet: String) {
+            if (!canNotify(context)) return
+
+            val openIntent = PendingIntent.getActivity(
+                context, 9200,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+
+            val blockIntent = PendingIntent.getBroadcast(
+                context, info.rawNumber.hashCode() + 5,
+                Intent(context, ActionReceiver::class.java).apply {
+                    action = ActionReceiver.ACTION_BLOCK
+                    putExtra(ActionReceiver.EXTRA_NUMBER, info.rawNumber)
+                    putExtra(ActionReceiver.EXTRA_NAME, info.displayName)
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+
+            val notification = NotificationCompat.Builder(context, CallerLensApp.CHANNEL_CALLER_ID)
+                .setSmallIcon(R.drawable.ic_shield_phone)
+                .setColor(Color.parseColor("#DC2626"))
+                .setColorized(true)
+                .setContentTitle("SCAM SMS ALERT • ${info.rawNumber}")
+                .setContentText(info.spamReason)
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .setBigContentTitle("⚠ SPAM / SCAM MESSAGE")
+                        .bigText("From: ${info.rawNumber}\nReason: ${info.spamReason}\n\"$snippet\"")
+                )
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setAutoCancel(true)
+                .setContentIntent(openIntent)
+                .addAction(0, "Block Sender", blockIntent)
+                .build()
+
+            try {
+                NotificationManagerCompat.from(context).notify((info.rawNumber + "_sms").hashCode(), notification)
+            } catch (_: SecurityException) {
+            }
+        }
+
         private fun canNotify(context: Context): Boolean =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

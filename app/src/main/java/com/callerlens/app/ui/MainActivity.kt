@@ -3,6 +3,7 @@ package com.callerlens.app.ui
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -21,29 +22,36 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Edge-to-edge layout adapts smoothly to BOTH swipe gesture bar and 3-button navigation bar!
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         applyCurrentTheme()
 
-        // Ensure clean insets so header & bottom nav are never clipped by status/gesture bars
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot) { _, insets ->
-            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.mainRoot.setPadding(sysBars.left, sysBars.top, sysBars.right, sysBars.bottom)
+            val sysBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            binding.mainRoot.setPadding(sysBars.left, sysBars.top, sysBars.right, 0)
+            // Apply exact bottom gesture/button bar padding directly inside bottomNavContainer
+            binding.bottomNavContainer.setPadding(0, 0, 0, sysBars.bottom)
             insets
         }
 
+        // Launch directly onto All Calls page first!
         if (savedInstanceState == null) {
-            showFragment(DialerFragment())
+            binding.bottomNav.selectedItemId = R.id.nav_recents
+            showFragment(RecentsFragment())
         }
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             val fragment: Fragment = when (item.itemId) {
+                R.id.nav_recents -> RecentsFragment()
                 R.id.nav_dialer -> DialerFragment()
                 R.id.nav_contacts -> ContactsFragment()
-                R.id.nav_recents -> RecentsFragment()
                 R.id.nav_settings -> SettingsFragment()
-                else -> DialerFragment()
+                else -> RecentsFragment()
             }
             showFragment(fragment)
             true
@@ -56,6 +64,7 @@ class MainActivity : AppCompatActivity() {
         val theme = ThemeManager.current()
         ThemeManager.applyToActivity(this, theme)
         binding.mainRoot.setBackgroundColor(theme.bg)
+        binding.bottomNavContainer.setBackgroundColor(android.graphics.Color.WHITE)
         binding.bottomNavDivider.setBackgroundColor(theme.stroke)
         ThemeManager.applyBottomNav(binding.bottomNav, theme)
     }

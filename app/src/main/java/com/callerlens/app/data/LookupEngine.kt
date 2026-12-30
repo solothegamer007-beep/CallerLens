@@ -71,7 +71,8 @@ class LookupEngine(
                 spamReason = matchedRule?.label ?: "",
                 shouldBlock = ruleBlocks,
                 isContact = true,
-                isBlocked = ruleBlocks
+                isBlocked = ruleBlocks,
+                iconKey = synced.iconKey
             )
         }
 
@@ -91,7 +92,8 @@ class LookupEngine(
                 spamReason = matchedRule?.label ?: "",
                 shouldBlock = ruleBlocks,
                 isContact = true,
-                isBlocked = ruleBlocks
+                isBlocked = ruleBlocks,
+                iconKey = "person"
             )
         }
 
@@ -122,7 +124,8 @@ class LookupEngine(
                 else matchedRule?.label.orEmpty(),
                 shouldBlock = ruleBlocks || (dirEntry.isSpam && prefs.autoBlockSpamRules),
                 isBlocked = ruleBlocks || dirEntry.isSpam,
-                notes = dirEntry.notes
+                notes = dirEntry.notes,
+                iconKey = if (dirEntry.isSpam) "" else dirEntry.iconKey
             )
         }
 

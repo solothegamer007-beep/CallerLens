@@ -59,9 +59,10 @@ class OverlayService : Service() {
                 val info = extractCallerInfo(intent)
                 val isPreview = intent.action == ACTION_PREVIEW
                 val isOutgoing = intent.getBooleanExtra(EXTRA_IS_OUTGOING, false)
+                val isSmsSpam = intent.getBooleanExtra(EXTRA_IS_SMS_SPAM, false)
                 startForegroundSafely(info)
                 if (Settings.canDrawOverlays(this)) {
-                    showOverlay(info, isPreview, isOutgoing)
+                    showOverlay(info, isPreview, isOutgoing, isSmsSpam)
                 } else {
                     stopSelf()
                 }
@@ -101,7 +102,7 @@ class OverlayService : Service() {
     }
 
     @SuppressLint("ClickableViewAccessibility", "InflateParams")
-    private fun showOverlay(info: CallerInfo, isPreview: Boolean, isOutgoing: Boolean) {
+    private fun showOverlay(info: CallerInfo, isPreview: Boolean, isOutgoing: Boolean, isSmsSpam: Boolean) {
         removeOverlay()
 
         val prefs = CallerLensApp.get().prefs
@@ -147,6 +148,7 @@ class OverlayService : Service() {
 
         val callType = when {
             isPreview -> "TEST POPUP"
+            isSmsSpam -> "SPAM SMS WARNING"
             isOutgoing -> "OUTGOING CALL"
             else -> "INCOMING CALL"
         }
@@ -368,8 +370,15 @@ class OverlayService : Service() {
         const val EXTRA_SPAM_SCORE = "spam_score"
         const val EXTRA_SPAM_REASON = "spam_reason"
         const val EXTRA_IS_OUTGOING = "is_outgoing"
+        const val EXTRA_IS_SMS_SPAM = "is_sms_spam"
 
-        fun show(context: Context, info: CallerInfo, isPreview: Boolean = false, isOutgoing: Boolean = false) {
+        fun show(
+            context: Context,
+            info: CallerInfo,
+            isPreview: Boolean = false,
+            isOutgoing: Boolean = false,
+            isSmsSpam: Boolean = false
+        ) {
             val intent = Intent(context, OverlayService::class.java).apply {
                 action = if (isPreview) ACTION_PREVIEW else ACTION_SHOW
                 putExtra(EXTRA_NUMBER, info.rawNumber)
@@ -383,6 +392,7 @@ class OverlayService : Service() {
                 putExtra(EXTRA_SPAM_SCORE, info.spamScore)
                 putExtra(EXTRA_SPAM_REASON, info.spamReason)
                 putExtra(EXTRA_IS_OUTGOING, isOutgoing)
+                putExtra(EXTRA_IS_SMS_SPAM, isSmsSpam)
             }
             try {
                 context.startForegroundService(intent)

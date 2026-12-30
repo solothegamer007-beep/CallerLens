@@ -10,14 +10,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Core Caller ID, Contacts Sync, Dialer & Call Screening -->
+    <!-- Core Caller ID, Contacts Sync, Dialer, Call Screening & Spam SMS Shield -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
 
-    <!-- Floating Caller ID Overlay & Heads-up Popup over incoming call screen -->
+    <!-- Floating Caller ID & Spam Protection Popup -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
@@ -26,7 +27,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <!-- Keep reliable on Realme UI / ColorOS -->
+    <!-- Reliability on Realme UI / Android 12+ -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -39,6 +40,10 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
         </intent>
     </queries>
 
@@ -64,7 +69,18 @@
             </intent-filter>
         </activity>
 
-        <!-- Official Android 10+ Call Screening Service (Caller ID & Spam Role) -->
+        <!-- FileProvider for optional Gmail / Drive vCard & CSV contact backup sharing -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Official Android Call Screening Service -->
         <service
             android:name=".service.CallerScreeningService"
             android:exported="true"
@@ -74,14 +90,14 @@
             </intent-filter>
         </service>
 
-        <!-- Floating Caller ID Overlay Service -->
+        <!-- Floating Caller ID & Spam SMS Popup Service -->
         <service
             android:name=".service.OverlayService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Displays live floating caller identification card during incoming phone calls" />
+                android:value="Displays live floating caller identification and spam warning popup during incoming calls and scam SMS" />
         </service>
 
         <!-- Fallback Phone State Receiver for Realme UI reliability -->
@@ -90,6 +106,16 @@
             android:exported="true">
             <intent-filter android:priority="999">
                 <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Daily Spam & Scam SMS Protection Receiver -->
+        <receiver
+            android:name=".service.SmsProtectionReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
 

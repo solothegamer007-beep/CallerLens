@@ -52,6 +52,9 @@ object PermissionHelper {
     fun hasCallPhonePermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 
+    fun hasSmsPermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+
     fun hasNotificationPermission(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -62,7 +65,8 @@ object PermissionHelper {
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_CALL_LOG,
-            Manifest.permission.READ_CONTACTS
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.RECEIVE_SMS
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             list.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -119,8 +123,14 @@ object PermissionHelper {
             hasPhoneStatePermission(context) && hasCallPhonePermission(context),
             hasContactsPermission(context),
             hasNotificationPermission(context),
-            isIgnoringBatteryOptimizations(context)
+            isIgnoringBatteryOptimizations(context),
+            hasSmsPermission(context)
         )
         return checks.count { it } to checks.size
+    }
+
+    fun allReady(context: Context): Boolean {
+        val (done, total) = countReadiness(context)
+        return done == total
     }
 }

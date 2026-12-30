@@ -34,6 +34,7 @@ data class CallerInfo(
     val isContact: Boolean = false,
     val isBlocked: Boolean = false,
     val notes: String = "",
+    val iconKey: String = "",
     val lookedUpAt: Long = System.currentTimeMillis()
 )
 
@@ -45,7 +46,9 @@ data class SyncedContact(
     val normalizedNumber: String,
     val last10: String,
     val label: String = "Mobile",
-    val starred: Boolean = false
+    val starred: Boolean = false,
+    val iconKey: String = "person",
+    val accountName: String = ""
 )
 
 data class DirectoryEntry(
@@ -56,6 +59,7 @@ data class DirectoryEntry(
     val category: String = "Business",
     val isSpam: Boolean = false,
     val notes: String = "",
+    val iconKey: String = "person",
     val updatedAt: Long = System.currentTimeMillis()
 )
 
@@ -87,6 +91,15 @@ data class ScreenedCall(
     val spamScore: Int,
     val spamReason: String,
     val actionTaken: String,
+    val timestamp: Long
+)
+
+data class SpamMessageRecord(
+    val id: Long = 0,
+    val sender: String,
+    val body: String,
+    val reason: String,
+    val score: Int,
     val timestamp: Long
 )
 

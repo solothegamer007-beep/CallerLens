@@ -170,6 +170,21 @@ class DialerFragment : Fragment() {
         binding.dialerSetupPill.setOnClickListener {
             (activity as? MainActivity)?.switchToTab(R.id.nav_settings)
         }
+
+        binding.dialerMatchCard.setOnClickListener {
+            val num = dialed.toString().trim()
+            if (num.length >= 3) {
+                com.callerlens.app.util.SaveContactDialog.show(
+                    context = requireContext(),
+                    initialNumber = num,
+                    initialName = binding.dialerMatchName.text.toString()
+                        .takeUnless { it.startsWith("Unknown") || it.startsWith("Searching") }
+                        .orEmpty()
+                ) {
+                    onNumberChanged(triggerOnline = false)
+                }
+            }
+        }
     }
 
     private fun setKeypadVisible(visible: Boolean) {
@@ -267,16 +282,17 @@ class DialerFragment : Fragment() {
         val b = _binding ?: return
         val theme = ThemeManager.current()
         val (done, total) = PermissionHelper.countReadiness(ctx)
-        val contacts = CallerLensApp.get().database.getSyncedContactsCount()
-        b.dialerStatusText.text = if (done == total) {
-            "Ready • $contacts contacts"
+        if (done == total) {
+            // Ultra-clean top bar when all permissions are granted!
+            b.dialerSetupPill.visibility = View.GONE
+            b.dialerStatusText.visibility = View.GONE
         } else {
-            "$done/$total ready • Tap Setup"
+            b.dialerSetupPill.visibility = View.VISIBLE
+            b.dialerStatusText.visibility = View.VISIBLE
+            b.dialerStatusText.text = "$done/$total ready • Tap Setup"
+            b.dialerSetupPill.text = "Setup"
+            b.dialerSetupPill.setTextColor(theme.dark)
         }
-        b.dialerSetupPill.text = if (done == total) "All OK" else "Setup"
-        b.dialerSetupPill.setTextColor(
-            if (done == total) Color.parseColor("#047857") else theme.dark
-        )
     }
 
     private fun onNumberChanged(triggerOnline: Boolean) {

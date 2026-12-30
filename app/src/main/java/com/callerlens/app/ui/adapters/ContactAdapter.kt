@@ -1,13 +1,12 @@
 package com.callerlens.app.ui.adapters
 
-import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.callerlens.app.databinding.ItemContactBinding
-import com.callerlens.app.model.SpamLevel
 import com.callerlens.app.model.SyncedContact
-import com.callerlens.app.util.FormatUtil
+import com.callerlens.app.util.CuteIcons
+import com.callerlens.app.util.ThemeManager
 
 class ContactAdapter(
     private val onCall: (SyncedContact) -> Unit,
@@ -32,12 +31,8 @@ class ContactAdapter(
 
     inner class VH(private val b: ItemContactBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(item: SyncedContact) {
-            com.callerlens.app.util.ThemeManager.styleCard(b.contactCard)
-            b.contactAvatar.text = FormatUtil.initials(item.name, item.phoneNumber)
-            b.contactAvatar.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(FormatUtil.avatarColor(item.name, SpamLevel.NORMAL))
-            }
+            ThemeManager.styleCard(b.contactCard)
+            CuteIcons.applyToImageView(b.contactAvatar, item.iconKey)
             b.contactName.text = item.name
             b.contactPhone.text = "${item.phoneNumber} • ${item.label}"
             b.contactCallBtn.setOnClickListener { onCall(item) }

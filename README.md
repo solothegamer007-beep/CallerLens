@@ -1,28 +1,22 @@
-# CallerLens v3.0.0 (Android 12+ Adaptive Caller ID & Dialer)
+# True Lens Caller v4.0.0 (Android 12+ Caller ID, Dialer & Spam Shield)
 
-A clean, responsive, curvy Android Dialer & Caller ID app with **Cyan default theme + 10 selectable colors**, built for **Android 12+ (`minSdk 31`, `targetSdk 35`)** including Realme GT 6T.
+**True Lens Caller** is a sleek, adaptive Android Dialer, Caller ID, and daily Spam Call & SMS Protection app with a **Cyan-to-Grass-Green security shield+dialer icon**, **Cyan default + 10 selectable themes**, and **no forced sign-in**.
 
-## Download APK (Latest: v3.0.0)
+## Download APK (Latest: v4.0.0)
 
-- **[Direct Download: CallerLens-v3.0.0.apk](https://raw.githubusercontent.com/solothegamer007-beep/CallerLens/main/releases/CallerLens-v3.0.0.apk)**
-- **File Page:** [releases/CallerLens-v3.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v3.0.0.apk)
-- **SHA-256:** `f41948de16992ea379f5fe4c1f91c81855285cc9a9f27b84b817dd1d911c4561`
+- **[Direct Download: TrueLensCaller-v4.0.0.apk](https://raw.githubusercontent.com/solothegamer007-beep/CallerLens/main/releases/TrueLensCaller-v4.0.0.apk)**
+- **File Page:** [releases/TrueLensCaller-v4.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/TrueLensCaller-v4.0.0.apk)
+- **SHA-256:** `00e64be6dc514f0d83bc928bd1297fc7d3115d29bfbd9744d244abd35da60186`
 
-*(Previous builds: [v2.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v2.0.0.apk) • [v1.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v1.0.0.apk))*
+*(Previous builds: [v3.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v3.0.0.apk) • [v2.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v2.0.0.apk) • [v1.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v1.0.0.apk))*
 
-## What's New in v3.0.0
+## What's New in v4.0.0
 
-1. **Android 12+ Only (`minSdk 31`):** Cleanly targets Android 12, 13, 14, 15, and above (`targetSdk 35`).
-2. **Clean, Visible Bottom Tabs:** Crisp **Dialer**, **Contacts**, **Calls**, and **Settings** bar with proper edge-to-edge `WindowInsetsCompat` padding so nothing is ever clipped by gesture bars.
-3. **Refined Smaller Balanced Buttons:** Compact, comfortable rounded keypad keys (`42–56dp` auto-scaled to screen height), sleeker `Call`, `Sync`, `Find Name`, and `Test ID` buttons.
-4. **Scroll Names → Number & Keypad Hide:** Scrolling down through matching contact names in the **Dialer** smoothly hides the number box & keypad so names fill the screen (tap the floating **Keypad** pill or scroll back to top to bring it right back). Also hides the Contacts search box while scrolling!
-5. **Auto-Resizing Responsive UI:** Responsive `dimens.xml` tiers (`default`, `h680dp`, `sw600dp`), dynamic screen-height keypad scaling, and auto-sizing dialed number text (`autoSizeTextType="uniform"`).
-6. **Cyan Default + 10 Color Themes:** Pick from **Cyan (Default)**, **Ocean Blue**, **Emerald**, **Teal**, **Purple**, **Indigo**, **Rose**, **Amber**, **Orange**, and **Slate** under **Settings → App Theme** — updates headers, bottom nav, buttons, cards, chips, switches, notifications, and the floating caller overlay live!
-7. **Recent Calls with Exact Date, Time & Call Types:** Every call row clearly shows **date & time** (`dd MMM • hh:mm a`) alongside crisp badges and filter chips for **Outgoing**, **Missed**, **Dialed**, **Incoming**, **Spam**, **Blocked**, and **Unknown** (with automatic call log import when permission is granted).
-
-## Build from Source
-
-```bash
-gradle assembleRelease --no-daemon
-```
-Output: `app/build/outputs/apk/release/app-release.apk`
+1. **Renamed to True Lens Caller** with a brand-new **Cyan + Grass Green gradient security shield & dialer keypad app icon** (plus verified checkmark badge).
+2. **All Calls Opens First:** App launches directly on the **Calls** page showing exact **date & time** (`dd MMM • hh:mm a`) and clear badges/filters for **Outgoing**, **Missed**, **Dialed**, **Incoming**, **Spam**, **Blocked**, and **Unknown**.
+3. **Clean Icon-Only Bottom Bar (Swipe & 3-Button Adaptive):** Evenly spaced icons for **Calls**, **Dialer**, **Contacts**, and **Settings** using edge-to-edge `WindowInsetsCompat` so it sits cleanly above both Android gesture swipe bars and 3-button nav bars.
+4. **Ultra-Clean Top Bar When Ready:** Once permissions are granted, setup pills, warnings, and checklists hide neatly away.
+5. **Stronger Contact & T9 Search + Daily Spam Call & SMS Protection Popup:** Classic T9 dialpad matching (`7642` → `Rohan`), fuzzy multi-word search, fast parallel online lookup, and a new offline **Spam & Scam SMS Shield** (`SmsProtectionReceiver` + `SpamMessageAnalyzer`) that warns via heads-up notification & floating popup for fake KYC, electricity disconnect, OTP theft, loan, lottery, and phishing-link SMS.
+6. **Optional Gmail Sync & Backup (No Sign-In Required):** Choose an on-device Gmail account to filter/sync contacts or upload/import standard `.vcf` (vCard) backups via Drive/Gmail/Google Contacts — strictly opt-in, zero forced login.
+7. **Save Contacts with 8 Cute Icons:** Pick from **Friend**, **Family**, **Home**, **Work**, **VIP Star**, **Shop**, **Doctor**, and **Driver** icons when saving or editing contacts from Contacts, Dialer, or Calls.
+8. **Android 12+ (`minSdk 31`), Auto-Resizing UI, Scroll-to-Hide Keypad & 10 Color Themes** (Cyan default).

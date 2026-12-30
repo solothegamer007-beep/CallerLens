@@ -228,41 +228,13 @@ class RecentsFragment : Fragment() {
     }
 
     private fun showSaveNameDialog(call: ScreenedCall) {
-        val ctx = requireContext()
-        val container = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
+        com.callerlens.app.util.SaveContactDialog.show(
+            context = requireContext(),
+            initialNumber = call.rawNumber,
+            initialName = if (call.displayName.startsWith("Unknown")) "" else call.displayName
+        ) {
+            reload()
         }
-        val nameInput = EditText(ctx).apply {
-            hint = "Caller name"
-            setText(if (call.displayName.startsWith("Unknown")) "" else call.displayName)
-        }
-        val catInput = EditText(ctx).apply {
-            hint = "Category (Personal / Business / Spam)"
-            setText("Personal")
-        }
-        container.addView(nameInput)
-        container.addView(catInput)
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("Label ${call.rawNumber}")
-            .setView(container)
-            .setPositiveButton("Save") { _, _ ->
-                val name = nameInput.text.toString().trim()
-                val cat = catInput.text.toString().trim().ifEmpty { "Personal" }
-                if (name.isNotEmpty()) {
-                    CallerLensApp.get().database.upsertDirectoryEntry(
-                        phoneNumber = call.rawNumber,
-                        name = name,
-                        category = cat,
-                        isSpam = cat.equals("spam", ignoreCase = true)
-                    )
-                    Toast.makeText(ctx, "Saved to directory", Toast.LENGTH_SHORT).show()
-                    reload()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
     override fun onDestroyView() {

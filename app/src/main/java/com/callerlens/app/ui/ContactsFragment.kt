@@ -23,6 +23,7 @@ import com.callerlens.app.ui.adapters.ContactAdapter
 import com.callerlens.app.util.CallHelper
 import com.callerlens.app.util.FormatUtil
 import com.callerlens.app.util.PermissionHelper
+import com.callerlens.app.util.SaveContactDialog
 import com.callerlens.app.util.ThemeManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,6 @@ class ContactsFragment : Fragment() {
         binding.contactsRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.contactsRecycler.adapter = adapter
 
-        // Collapse search bar when scrolling down names so list is cleaner & roomier
         binding.contactsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 if (dy > 16 && binding.contactsSearchInput.visibility == View.VISIBLE &&
@@ -78,6 +78,10 @@ class ContactsFragment : Fragment() {
                 }
             }
         })
+
+        binding.btnSaveContact.setOnClickListener {
+            SaveContactDialog.show(requireContext()) { reloadContacts() }
+        }
 
         binding.btnSyncContacts.setOnClickListener {
             if (!PermissionHelper.hasContactsPermission(requireContext())) {
@@ -103,6 +107,7 @@ class ContactsFragment : Fragment() {
         b.contactsRoot.setBackgroundColor(theme.bg)
         b.contactsHeader.background = ThemeManager.headerDrawable(ctx, theme)
         b.contactsSyncMeta.setTextColor(theme.onHeaderSub)
+        b.btnSaveContact.setTextColor(theme.dark)
         b.btnSyncContacts.setTextColor(theme.dark)
         b.contactsSearchInput.background = ThemeManager.outlinedPillDrawable(ctx, theme, 20f)
         b.contactsSearchInput.setTextColor(theme.textPrimary)
@@ -149,7 +154,7 @@ class ContactsFragment : Fragment() {
         b.contactsSyncMeta.text = when {
             total > 0 && lastSync > 0L -> "$total synced • ${FormatUtil.formatRelativeTime(lastSync)}"
             total > 0 -> "$total contacts"
-            else -> "Tap Sync to load contacts"
+            else -> "Tap Sync or + Save"
         }
     }
 
@@ -157,10 +162,11 @@ class ContactsFragment : Fragment() {
         val ctx = requireContext()
         MaterialAlertDialogBuilder(ctx)
             .setTitle(contact.name)
-            .setItems(arrayOf("Call ${contact.phoneNumber}", "Copy Number")) { _, which ->
+            .setItems(arrayOf("Call ${contact.phoneNumber}", "Edit / Change Cute Icon", "Copy Number")) { _, which ->
                 when (which) {
                     0 -> CallHelper.dialAndIdentify(ctx, contact.phoneNumber, viewLifecycleOwner.lifecycleScope)
-                    1 -> {
+                    1 -> SaveContactDialog.show(ctx, contact.phoneNumber, contact.name, contact.iconKey) { reloadContacts() }
+                    2 -> {
                         val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cb.setPrimaryClip(ClipData.newPlainText("Phone", contact.phoneNumber))
                         Toast.makeText(ctx, "Copied ${contact.phoneNumber}", Toast.LENGTH_SHORT).show()

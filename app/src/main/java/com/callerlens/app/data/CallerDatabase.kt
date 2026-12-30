@@ -10,6 +10,7 @@ import com.callerlens.app.model.CallerSource
 import com.callerlens.app.model.DirectoryEntry
 import com.callerlens.app.model.ScreenedCall
 import com.callerlens.app.model.SpamLevel
+import com.callerlens.app.model.SpamMessageRecord
 import com.callerlens.app.model.SyncedContact
 
 class CallerDatabase(context: Context) :
@@ -24,6 +25,12 @@ class CallerDatabase(context: Context) :
         if (oldVersion < 2) {
             createSyncedContactsTable(db)
         }
+        if (oldVersion < 3) {
+            try { db.execSQL("ALTER TABLE synced_contacts ADD COLUMN icon_key TEXT NOT NULL DEFAULT 'person'") } catch (_: Exception) {}
+            try { db.execSQL("ALTER TABLE synced_contacts ADD COLUMN account_name TEXT NOT NULL DEFAULT ''") } catch (_: Exception) {}
+            try { db.execSQL("ALTER TABLE directory_entries ADD COLUMN icon_key TEXT NOT NULL DEFAULT 'person'") } catch (_: Exception) {}
+            createSpamMessagesTable(db)
+        }
     }
 
     private fun createTables(db: SQLiteDatabase) {
@@ -37,6 +44,7 @@ class CallerDatabase(context: Context) :
                 category TEXT NOT NULL,
                 is_spam INTEGER NOT NULL DEFAULT 0,
                 notes TEXT NOT NULL DEFAULT '',
+                icon_key TEXT NOT NULL DEFAULT 'person',
                 updated_at INTEGER NOT NULL
             )
             """.trimIndent()
@@ -94,6 +102,7 @@ class CallerDatabase(context: Context) :
         )
 
         createSyncedContactsTable(db)
+        createSpamMessagesTable(db)
     }
 
     private fun createSyncedContactsTable(db: SQLiteDatabase) {
@@ -107,12 +116,30 @@ class CallerDatabase(context: Context) :
                 normalized_number TEXT NOT NULL UNIQUE,
                 last10 TEXT NOT NULL,
                 label TEXT NOT NULL DEFAULT 'Mobile',
-                starred INTEGER NOT NULL DEFAULT 0
+                starred INTEGER NOT NULL DEFAULT 0,
+                icon_key TEXT NOT NULL DEFAULT 'person',
+                account_name TEXT NOT NULL DEFAULT ''
             )
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_sc_last10 ON synced_contacts(last10)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_sc_name ON synced_contacts(name)")
+    }
+
+    private fun createSpamMessagesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS spam_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender TEXT NOT NULL,
+                body TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                timestamp INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_sms_ts ON spam_messages(timestamp DESC)")
     }
 
     private fun seedInitialData(db: SQLiteDatabase) {
@@ -134,12 +161,12 @@ class CallerDatabase(context: Context) :
         }
 
         val seedEntries = listOf(
-            DirectoryEntry(phoneNumber = "1930", normalizedNumber = "1930", name = "National Cyber Crime Helpline", category = "Government", isSpam = false, notes = "Report online financial fraud immediately", updatedAt = now),
-            DirectoryEntry(phoneNumber = "1909", normalizedNumber = "1909", name = "TRAI DND Complaint", category = "Telecom", isSpam = false, notes = "Do Not Disturb spam reporting", updatedAt = now),
-            DirectoryEntry(phoneNumber = "112", normalizedNumber = "112", name = "Emergency Response India", category = "Emergency", isSpam = false, notes = "Police, Fire & Ambulance", updatedAt = now),
-            DirectoryEntry(phoneNumber = "1800112211", normalizedNumber = "1800112211", name = "SBI Customer Care", category = "Banking", isSpam = false, notes = "Official toll-free support", updatedAt = now),
-            DirectoryEntry(phoneNumber = "18001080", normalizedNumber = "18001080", name = "ICICI Bank Support", category = "Banking", isSpam = false, notes = "Official toll-free support", updatedAt = now),
-            DirectoryEntry(phoneNumber = "18001600", normalizedNumber = "18001600", name = "HDFC Bank Support", category = "Banking", isSpam = false, notes = "Official toll-free support", updatedAt = now)
+            DirectoryEntry(phoneNumber = "1930", normalizedNumber = "1930", name = "National Cyber Crime Helpline", category = "Government", isSpam = false, notes = "Report online financial fraud", iconKey = "medical", updatedAt = now),
+            DirectoryEntry(phoneNumber = "1909", normalizedNumber = "1909", name = "TRAI DND Complaint", category = "Telecom", isSpam = false, notes = "Do Not Disturb spam reporting", iconKey = "work", updatedAt = now),
+            DirectoryEntry(phoneNumber = "112", normalizedNumber = "112", name = "Emergency Response India", category = "Emergency", isSpam = false, notes = "Police, Fire & Ambulance", iconKey = "medical", updatedAt = now),
+            DirectoryEntry(phoneNumber = "1800112211", normalizedNumber = "1800112211", name = "SBI Customer Care", category = "Banking", isSpam = false, notes = "Official toll-free support", iconKey = "work", updatedAt = now),
+            DirectoryEntry(phoneNumber = "18001080", normalizedNumber = "18001080", name = "ICICI Bank Support", category = "Banking", isSpam = false, notes = "Official toll-free support", iconKey = "work", updatedAt = now),
+            DirectoryEntry(phoneNumber = "18001600", normalizedNumber = "18001600", name = "HDFC Bank Support", category = "Banking", isSpam = false, notes = "Official toll-free support", iconKey = "work", updatedAt = now)
         )
         for (e in seedEntries) {
             val cv = ContentValues().apply {
@@ -149,20 +176,35 @@ class CallerDatabase(context: Context) :
                 put("category", e.category)
                 put("is_spam", if (e.isSpam) 1 else 0)
                 put("notes", e.notes)
+                put("icon_key", e.iconKey)
                 put("updated_at", e.updatedAt)
             }
             db.insertWithOnConflict("directory_entries", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
         }
     }
 
-    // --- Synced Contacts ---
+    // --- Synced Contacts with Cute Icons & Strong T9 Search ---
+
+    fun getExistingIconMap(): Map<String, String> {
+        val map = mutableMapOf<String, String>()
+        readableDatabase.rawQuery("SELECT normalized_number, icon_key FROM synced_contacts", null).use { c ->
+            while (c.moveToNext()) {
+                val key = c.getString(1)
+                if (!key.isNullOrBlank()) map[c.getString(0)] = key
+            }
+        }
+        return map
+    }
 
     fun replaceSyncedContacts(contacts: List<SyncedContact>) {
+        val existingIcons = getExistingIconMap()
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.delete("synced_contacts", null, null)
+            // Keep locally added contacts (contact_id starting with "local_")
+            db.delete("synced_contacts", "contact_id NOT LIKE 'local_%'", null)
             for (c in contacts) {
+                val chosenIcon = existingIcons[c.normalizedNumber] ?: c.iconKey.ifEmpty { "person" }
                 val cv = ContentValues().apply {
                     put("contact_id", c.contactId)
                     put("name", c.name)
@@ -171,6 +213,8 @@ class CallerDatabase(context: Context) :
                     put("last10", c.last10)
                     put("label", c.label)
                     put("starred", if (c.starred) 1 else 0)
+                    put("icon_key", chosenIcon)
+                    put("account_name", c.accountName)
                 }
                 db.insertWithOnConflict("synced_contacts", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
             }
@@ -180,50 +224,136 @@ class CallerDatabase(context: Context) :
         }
     }
 
+    fun upsertLocalContact(
+        name: String,
+        phoneNumber: String,
+        label: String = "Mobile",
+        iconKey: String = "person",
+        starred: Boolean = false
+    ): Long {
+        val norm = IndianNumberIntel.normalizeNumber(phoneNumber)
+        if (norm.isEmpty() || name.isBlank()) return -1L
+        val cv = ContentValues().apply {
+            put("contact_id", "local_${norm.hashCode()}")
+            put("name", name.trim())
+            put("phone_number", phoneNumber.trim())
+            put("normalized_number", norm)
+            put("last10", IndianNumberIntel.last10Digits(phoneNumber))
+            put("label", label.trim().ifEmpty { "Mobile" })
+            put("starred", if (starred) 1 else 0)
+            put("icon_key", iconKey.ifEmpty { "person" })
+            put("account_name", "")
+        }
+        return writableDatabase.insertWithOnConflict("synced_contacts", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun updateContactIcon(normalizedNumber: String, iconKey: String) {
+        val cv = ContentValues().apply { put("icon_key", iconKey) }
+        writableDatabase.update("synced_contacts", cv, "normalized_number = ?", arrayOf(normalizedNumber))
+    }
+
     fun findSyncedContact(rawNumber: String): SyncedContact? {
         val norm = IndianNumberIntel.normalizeNumber(rawNumber)
         val last10 = IndianNumberIntel.last10Digits(rawNumber)
         val sql = if (last10.length >= 7) {
-            "SELECT * FROM synced_contacts WHERE normalized_number = ? OR last10 = ? LIMIT 1"
+            "SELECT * FROM synced_contacts WHERE normalized_number = ? OR last10 = ? OR last10 LIKE ? LIMIT 1"
         } else {
             "SELECT * FROM synced_contacts WHERE normalized_number = ? OR phone_number = ? LIMIT 1"
         }
-        val args = if (last10.length >= 7) arrayOf(norm, last10) else arrayOf(norm, rawNumber.trim())
+        val args = if (last10.length >= 7) arrayOf(norm, last10, "%${last10.takeLast(8)}") else arrayOf(norm, rawNumber.trim())
         readableDatabase.rawQuery(sql, args).use { c ->
             if (c.moveToFirst()) return readSyncedContact(c)
         }
         return null
     }
 
+    /**
+     * Strong search engine: matches exact digits, partial normalized/last10, multi-word fuzzy name,
+     * label/category, AND classic T9 dialpad digits (e.g. 7642 -> Rohan)!
+     */
     fun searchSyncedContacts(query: String, limit: Int = 300): List<SyncedContact> {
-        val list = mutableListOf<SyncedContact>()
         val trimmed = query.trim()
-        val cursor = if (trimmed.isEmpty()) {
+        if (trimmed.isEmpty()) {
+            val list = mutableListOf<SyncedContact>()
             readableDatabase.rawQuery(
                 "SELECT * FROM synced_contacts ORDER BY starred DESC, name COLLATE NOCASE ASC LIMIT ?",
                 arrayOf(limit.toString())
-            )
-        } else {
-            val digits = IndianNumberIntel.digitsOnly(trimmed)
-            val nameLike = "%$trimmed%"
-            val numLike = if (digits.isNotEmpty()) "%$digits%" else "%$trimmed%"
-            readableDatabase.rawQuery(
-                """
-                SELECT * FROM synced_contacts
-                WHERE name LIKE ? OR phone_number LIKE ? OR normalized_number LIKE ? OR last10 LIKE ?
-                ORDER BY starred DESC, name COLLATE NOCASE ASC
-                LIMIT ?
-                """.trimIndent(),
-                arrayOf(nameLike, numLike, numLike, numLike, limit.toString())
-            )
+            ).use { c -> while (c.moveToNext()) list.add(readSyncedContact(c)) }
+            return list
         }
-        cursor.use { c ->
+
+        val all = mutableListOf<SyncedContact>()
+        readableDatabase.rawQuery(
+            "SELECT * FROM synced_contacts ORDER BY starred DESC, name COLLATE NOCASE ASC",
+            null
+        ).use { c -> while (c.moveToNext()) all.add(readSyncedContact(c)) }
+
+        val qLower = trimmed.lowercase()
+        val qDigits = IndianNumberIntel.digitsOnly(trimmed)
+        val isPureDigits = qDigits.isNotEmpty() && trimmed.all { it.isDigit() || it == '+' || it == ' ' || it == '-' }
+        val tokens = qLower.split(Regex("\\s+")).filter { it.isNotBlank() }
+
+        val scored = mutableListOf<Pair<Int, SyncedContact>>()
+        for (c in all) {
+            val nameLower = c.name.lowercase()
+            val labelLower = c.label.lowercase()
+            val phoneDigits = IndianNumberIntel.digitsOnly(c.phoneNumber)
+            val normDigits = IndianNumberIntel.digitsOnly(c.normalizedNumber)
+
+            var score = 0
+            if (nameLower.startsWith(qLower)) score += 100
+            else if (nameLower.contains(qLower)) score += 75
+            else if (tokens.size > 1 && tokens.all { nameLower.contains(it) }) score += 65
+            else if (labelLower.contains(qLower)) score += 40
+
+            if (qDigits.isNotEmpty()) {
+                when {
+                    c.last10.startsWith(qDigits) || phoneDigits.startsWith(qDigits) -> score += 95
+                    c.last10.contains(qDigits) || normDigits.contains(qDigits) -> score += 80
+                }
+                if (isPureDigits && qDigits.length in 2..8) {
+                    val t9 = toT9(nameLower)
+                    if (t9.startsWith(qDigits)) score += 88
+                    else if (t9.contains(qDigits)) score += 60
+                }
+            }
+
+            if (score > 0) {
+                if (c.starred) score += 5
+                scored.add(score to c)
+            }
+        }
+
+        return scored.sortedByDescending { it.first }.take(limit).map { it.second }
+    }
+
+    private fun toT9(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            when (ch) {
+                'a', 'b', 'c' -> sb.append('2')
+                'd', 'e', 'f' -> sb.append('3')
+                'g', 'h', 'i' -> sb.append('4')
+                'j', 'k', 'l' -> sb.append('5')
+                'm', 'n', 'o' -> sb.append('6')
+                'p', 'q', 'r', 's' -> sb.append('7')
+                't', 'u', 'v' -> sb.append('8')
+                'w', 'x', 'y', 'z' -> sb.append('9')
+                in '0'..'9' -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    fun getSyncedContactsCount(): Int = scalarCount("SELECT COUNT(*) FROM synced_contacts")
+
+    fun getAllSyncedContacts(): List<SyncedContact> {
+        val list = mutableListOf<SyncedContact>()
+        readableDatabase.rawQuery("SELECT * FROM synced_contacts ORDER BY name COLLATE NOCASE ASC", null).use { c ->
             while (c.moveToNext()) list.add(readSyncedContact(c))
         }
         return list
     }
-
-    fun getSyncedContactsCount(): Int = scalarCount("SELECT COUNT(*) FROM synced_contacts")
 
     private fun readSyncedContact(c: android.database.Cursor) = SyncedContact(
         id = c.getLong(c.getColumnIndexOrThrow("id")),
@@ -233,8 +363,42 @@ class CallerDatabase(context: Context) :
         normalizedNumber = c.getString(c.getColumnIndexOrThrow("normalized_number")),
         last10 = c.getString(c.getColumnIndexOrThrow("last10")),
         label = c.getString(c.getColumnIndexOrThrow("label")),
-        starred = c.getInt(c.getColumnIndexOrThrow("starred")) == 1
+        starred = c.getInt(c.getColumnIndexOrThrow("starred")) == 1,
+        iconKey = c.getString(c.getColumnIndexOrThrow("icon_key")).ifEmpty { "person" },
+        accountName = c.getString(c.getColumnIndexOrThrow("account_name")).orEmpty()
     )
+
+    // --- Spam SMS Log ---
+
+    fun logSpamMessage(sender: String, body: String, reason: String, score: Int): Long {
+        val cv = ContentValues().apply {
+            put("sender", sender)
+            put("body", body)
+            put("reason", reason)
+            put("score", score)
+            put("timestamp", System.currentTimeMillis())
+        }
+        return writableDatabase.insert("spam_messages", null, cv)
+    }
+
+    fun getSpamMessages(limit: Int = 50): List<SpamMessageRecord> {
+        val list = mutableListOf<SpamMessageRecord>()
+        readableDatabase.rawQuery("SELECT * FROM spam_messages ORDER BY timestamp DESC LIMIT ?", arrayOf(limit.toString())).use { c ->
+            while (c.moveToNext()) {
+                list.add(
+                    SpamMessageRecord(
+                        id = c.getLong(c.getColumnIndexOrThrow("id")),
+                        sender = c.getString(c.getColumnIndexOrThrow("sender")),
+                        body = c.getString(c.getColumnIndexOrThrow("body")),
+                        reason = c.getString(c.getColumnIndexOrThrow("reason")),
+                        score = c.getInt(c.getColumnIndexOrThrow("score")),
+                        timestamp = c.getLong(c.getColumnIndexOrThrow("timestamp"))
+                    )
+                )
+            }
+        }
+        return list
+    }
 
     // --- Directory CRUD ---
 
@@ -243,7 +407,8 @@ class CallerDatabase(context: Context) :
         name: String,
         category: String,
         isSpam: Boolean,
-        notes: String = ""
+        notes: String = "",
+        iconKey: String = "person"
     ): Long {
         val norm = IndianNumberIntel.normalizeNumber(phoneNumber)
         if (norm.isEmpty()) return -1L
@@ -254,13 +419,11 @@ class CallerDatabase(context: Context) :
             put("category", category.trim().ifEmpty { if (isSpam) "Spam" else "Personal" })
             put("is_spam", if (isSpam) 1 else 0)
             put("notes", notes.trim())
+            put("icon_key", iconKey.ifEmpty { "person" })
             put("updated_at", System.currentTimeMillis())
         }
         return writableDatabase.insertWithOnConflict(
-            "directory_entries",
-            null,
-            cv,
-            SQLiteDatabase.CONFLICT_REPLACE
+            "directory_entries", null, cv, SQLiteDatabase.CONFLICT_REPLACE
         )
     }
 
@@ -272,11 +435,7 @@ class CallerDatabase(context: Context) :
         } else {
             "SELECT * FROM directory_entries WHERE normalized_number = ? OR phone_number = ? LIMIT 1"
         }
-        val args = if (last10.length == 10) {
-            arrayOf(norm, "%$last10", rawNumber.trim())
-        } else {
-            arrayOf(norm, rawNumber.trim())
-        }
+        val args = if (last10.length == 10) arrayOf(norm, "%$last10", rawNumber.trim()) else arrayOf(norm, rawNumber.trim())
         readableDatabase.rawQuery(sql, args).use { c ->
             if (c.moveToFirst()) return readDirectory(c)
         }
@@ -295,9 +454,7 @@ class CallerDatabase(context: Context) :
                 arrayOf(like, like, like)
             )
         }
-        cursor.use { c ->
-            while (c.moveToNext()) list.add(readDirectory(c))
-        }
+        cursor.use { c -> while (c.moveToNext()) list.add(readDirectory(c)) }
         return list
     }
 
@@ -313,6 +470,7 @@ class CallerDatabase(context: Context) :
         category = c.getString(c.getColumnIndexOrThrow("category")),
         isSpam = c.getInt(c.getColumnIndexOrThrow("is_spam")) == 1,
         notes = c.getString(c.getColumnIndexOrThrow("notes")),
+        iconKey = c.getString(c.getColumnIndexOrThrow("icon_key")).ifEmpty { "person" },
         updatedAt = c.getLong(c.getColumnIndexOrThrow("updated_at"))
     )
 
@@ -335,12 +493,7 @@ class CallerDatabase(context: Context) :
             put("enabled", if (enabled) 1 else 0)
             put("created_at", System.currentTimeMillis())
         }
-        return writableDatabase.insertWithOnConflict(
-            "blocked_rules",
-            null,
-            cv,
-            SQLiteDatabase.CONFLICT_REPLACE
-        )
+        return writableDatabase.insertWithOnConflict("blocked_rules", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun setBlockRuleEnabled(id: Long, enabled: Boolean) {
@@ -355,11 +508,7 @@ class CallerDatabase(context: Context) :
     fun deleteBlockRuleByPattern(pattern: String) {
         val norm = IndianNumberIntel.normalizeNumber(pattern)
         val clean = pattern.trim().replace(" ", "").replace("-", "")
-        writableDatabase.delete(
-            "blocked_rules",
-            "pattern = ? OR pattern = ?",
-            arrayOf(clean, norm)
-        )
+        writableDatabase.delete("blocked_rules", "pattern = ? OR pattern = ?", arrayOf(clean, norm))
     }
 
     fun getAllBlockRules(): List<BlockedRule> {
@@ -402,9 +551,7 @@ class CallerDatabase(context: Context) :
             } else {
                 val pNorm = IndianNumberIntel.normalizeNumber(p)
                 val pLast10 = IndianNumberIntel.last10Digits(p)
-                norm == pNorm ||
-                    rawNumber.trim() == p ||
-                    (last10.length == 10 && pLast10 == last10)
+                norm == pNorm || rawNumber.trim() == p || (last10.length == 10 && pLast10 == last10)
             }
             if (matched) return rule
         }
@@ -422,7 +569,6 @@ class CallerDatabase(context: Context) :
         ).use { c ->
             if (c.moveToFirst()) {
                 val id = c.getLong(0)
-                // Upgrade existing recent entry if a better caller name was found in background search
                 if (!info.displayName.startsWith("Unknown") && info.source != CallerSource.INDIA_INTEL) {
                     val upd = ContentValues().apply {
                         put("display_name", info.displayName)
@@ -506,9 +652,10 @@ class CallerDatabase(context: Context) :
 
     fun clearScreenedCalls() {
         writableDatabase.delete("screened_calls", null, null)
+        writableDatabase.delete("spam_messages", null, null)
     }
 
-    // --- API / Web Cache ---
+    // --- Cache ---
 
     fun cacheApiResult(info: CallerInfo) {
         if (info.normalizedNumber.isEmpty()) return
@@ -561,12 +708,14 @@ class CallerDatabase(context: Context) :
     }
 
     fun getStats(): Stats {
-        val total = scalarCount("SELECT COUNT(*) FROM screened_calls")
-        val spam = scalarCount("SELECT COUNT(*) FROM screened_calls WHERE spam_score >= 55 OR action_taken IN ('REJECTED','SILENCED')")
-        val blocked = scalarCount("SELECT COUNT(*) FROM blocked_rules WHERE enabled = 1")
-        val directory = scalarCount("SELECT COUNT(*) FROM directory_entries")
-        val contacts = getSyncedContactsCount()
-        return Stats(total, spam, blocked, directory, contacts)
+        return Stats(
+            totalScreened = scalarCount("SELECT COUNT(*) FROM screened_calls"),
+            spamDetected = scalarCount("SELECT COUNT(*) FROM screened_calls WHERE spam_score >= 55 OR action_taken IN ('REJECTED','SILENCED')") +
+                scalarCount("SELECT COUNT(*) FROM spam_messages"),
+            activeRules = scalarCount("SELECT COUNT(*) FROM blocked_rules WHERE enabled = 1"),
+            directoryCount = scalarCount("SELECT COUNT(*) FROM directory_entries"),
+            syncedContacts = getSyncedContactsCount()
+        )
     }
 
     private fun scalarCount(sql: String): Int {
@@ -575,11 +724,67 @@ class CallerDatabase(context: Context) :
         }
     }
 
-    // --- CSV Import / Export ---
+    // --- Export / Import for Gmail & Google Contacts (vCard .vcf & CSV) ---
+
+    fun exportContactsToVCard(): String {
+        val sb = StringBuilder()
+        val contacts = getAllSyncedContacts()
+        val entries = getAllDirectoryEntries().filter { !it.isSpam }
+
+        val seen = mutableSetOf<String>()
+        for (c in contacts) {
+            if (!seen.add(c.normalizedNumber)) continue
+            sb.appendLine("BEGIN:VCARD")
+            sb.appendLine("VERSION:3.0")
+            sb.appendLine("FN:${c.name}")
+            sb.appendLine("TEL;TYPE=CELL:${c.phoneNumber}")
+            sb.appendLine("NOTE:CallerLens icon=${c.iconKey}")
+            sb.appendLine("END:VCARD")
+        }
+        for (e in entries) {
+            if (!seen.add(e.normalizedNumber)) continue
+            sb.appendLine("BEGIN:VCARD")
+            sb.appendLine("VERSION:3.0")
+            sb.appendLine("FN:${e.name}")
+            sb.appendLine("TEL;TYPE=WORK:${e.phoneNumber}")
+            sb.appendLine("NOTE:${e.category} (CallerLens icon=${e.iconKey})")
+            sb.appendLine("END:VCARD")
+        }
+        return sb.toString()
+    }
+
+    fun importContactsFromVCard(vcf: String): Int {
+        var count = 0
+        var fn = ""
+        var tel = ""
+        var icon = "person"
+        for (raw in vcf.lineSequence()) {
+            val line = raw.trim()
+            when {
+                line.equals("BEGIN:VCARD", ignoreCase = true) -> {
+                    fn = ""; tel = ""; icon = "person"
+                }
+                line.startsWith("FN:", ignoreCase = true) -> fn = line.substringAfter(":").trim()
+                line.startsWith("TEL", ignoreCase = true) && line.contains(":") -> {
+                    if (tel.isEmpty()) tel = line.substringAfter(":").trim()
+                }
+                line.contains("icon=", ignoreCase = true) -> {
+                    icon = line.substringAfter("icon=").substringBefore(")").substringBefore(" ").trim().ifEmpty { "person" }
+                }
+                line.equals("END:VCARD", ignoreCase = true) -> {
+                    if (fn.isNotEmpty() && tel.isNotEmpty()) {
+                        upsertLocalContact(fn, tel, "Gmail", icon)
+                        count++
+                    }
+                }
+            }
+        }
+        return count
+    }
 
     fun exportDirectoryToCsv(): String {
         val sb = StringBuilder()
-        sb.appendLine("phone_number,name,category,is_spam,notes")
+        sb.appendLine("phone_number,name,category,is_spam,notes,icon_key")
         for (e in getAllDirectoryEntries()) {
             sb.appendLine(
                 listOf(
@@ -587,7 +792,8 @@ class CallerDatabase(context: Context) :
                     csvEscape(e.name),
                     csvEscape(e.category),
                     if (e.isSpam) "1" else "0",
-                    csvEscape(e.notes)
+                    csvEscape(e.notes),
+                    csvEscape(e.iconKey)
                 ).joinToString(",")
             )
         }
@@ -606,8 +812,9 @@ class CallerDatabase(context: Context) :
                 val category = cols.getOrNull(2)?.trim().orEmpty().ifEmpty { "Imported" }
                 val isSpam = cols.getOrNull(3)?.trim()?.lowercase() in setOf("1", "true", "yes", "spam")
                 val notes = cols.getOrNull(4)?.trim().orEmpty()
+                val icon = cols.getOrNull(5)?.trim().orEmpty().ifEmpty { "person" }
                 if (phone.isNotEmpty() && name.isNotEmpty()) {
-                    upsertDirectoryEntry(phone, name, category, isSpam, notes)
+                    upsertDirectoryEntry(phone, name, category, isSpam, notes, icon)
                     count++
                 }
             }
@@ -617,9 +824,7 @@ class CallerDatabase(context: Context) :
 
     private fun csvEscape(value: String): String {
         val escaped = value.replace("\"", "\"\"")
-        return if (escaped.contains(",") || escaped.contains("\"") || escaped.contains("\n")) {
-            "\"$escaped\""
-        } else escaped
+        return if (escaped.contains(",") || escaped.contains("\"") || escaped.contains("\n")) "\"$escaped\"" else escaped
     }
 
     private fun parseCsvLine(line: String): List<String> {
@@ -630,13 +835,9 @@ class CallerDatabase(context: Context) :
         while (i < line.length) {
             val ch = line[i]
             when {
-                ch == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> {
-                    cur.append('"'); i++
-                }
+                ch == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> { cur.append('"'); i++ }
                 ch == '"' -> inQuotes = !inQuotes
-                ch == ',' && !inQuotes -> {
-                    out.add(cur.toString()); cur.clear()
-                }
+                ch == ',' && !inQuotes -> { out.add(cur.toString()); cur.clear() }
                 else -> cur.append(ch)
             }
             i++
@@ -655,6 +856,6 @@ class CallerDatabase(context: Context) :
 
     companion object {
         private const val DB_NAME = "callerlens.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
     }
 }

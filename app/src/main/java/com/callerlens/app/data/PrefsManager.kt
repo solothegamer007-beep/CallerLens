@@ -53,6 +53,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_INTERNET_SEARCH, true)
         set(value) = prefs.edit().putBoolean(KEY_INTERNET_SEARCH, value).apply()
 
+    var smsProtectionEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SMS_PROTECTION, true)
+        set(value) = prefs.edit().putBoolean(KEY_SMS_PROTECTION, value).apply()
+
     var directCallEnabled: Boolean
         get() = prefs.getBoolean(KEY_DIRECT_CALL, true)
         set(value) = prefs.edit().putBoolean(KEY_DIRECT_CALL, value).apply()
@@ -64,6 +68,15 @@ class PrefsManager(context: Context) {
     var selectedThemeId: String
         get() = prefs.getString(KEY_THEME_ID, "cyan") ?: "cyan"
         set(value) = prefs.edit().putString(KEY_THEME_ID, value).apply()
+
+    // Strictly optional — NO forced sign-in ever!
+    var connectedGmail: String
+        get() = prefs.getString(KEY_CONNECTED_GMAIL, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CONNECTED_GMAIL, value.trim()).apply()
+
+    var lastGmailBackupAt: Long
+        get() = prefs.getLong(KEY_LAST_GMAIL_BACKUP, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_GMAIL_BACKUP, value).apply()
 
     var lastOverlayShownNumber: String
         get() = prefs.getString(KEY_LAST_OVERLAY_NUM, "") ?: ""
@@ -121,9 +134,12 @@ class PrefsManager(context: Context) {
         private const val KEY_BLOCK_HIDDEN = "block_hidden"
         private const val KEY_FALLBACK_RECEIVER = "fallback_receiver"
         private const val KEY_INTERNET_SEARCH = "internet_search_enabled"
+        private const val KEY_SMS_PROTECTION = "sms_protection_enabled"
         private const val KEY_DIRECT_CALL = "direct_call_enabled"
         private const val KEY_LAST_CONTACTS_SYNC = "last_contacts_sync"
         private const val KEY_THEME_ID = "selected_theme_id"
+        private const val KEY_CONNECTED_GMAIL = "connected_gmail"
+        private const val KEY_LAST_GMAIL_BACKUP = "last_gmail_backup"
         private const val KEY_LAST_OVERLAY_NUM = "last_overlay_num"
         private const val KEY_LAST_OVERLAY_TIME = "last_overlay_time"
 

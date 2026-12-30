@@ -28,8 +28,11 @@ import com.callerlens.app.model.CallerInfo
 import com.callerlens.app.model.CallerSource
 import com.callerlens.app.model.SpamLevel
 import com.callerlens.app.service.OverlayService
+import com.callerlens.app.util.FormatUtil
+import com.callerlens.app.util.GmailBackupHelper
 import com.callerlens.app.util.PermissionHelper
 import com.callerlens.app.util.ThemeManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +61,25 @@ class SettingsFragment : Fragment() {
             }
         }
         buildChecklist()
+    }
+
+    private val importVcfLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val content = requireContext().contentResolver.openInputStream(uri)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val db = CallerLensApp.get().database
+            val count = if (content.contains("BEGIN:VCARD", ignoreCase = true)) {
+                db.importContactsFromVCard(content)
+            } else {
+                db.importDirectoryFromCsv(content)
+            }
+            Toast.makeText(requireContext(), "Imported $count contacts", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Import failed: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -93,7 +115,19 @@ class SettingsFragment : Fragment() {
             (activity as? MainActivity)?.openDirectoryScreen()
         }
 
+        // Optional Gmail Connect & vCard Backup (NO forced login!)
+        binding.btnConnectGmail.setOnClickListener { showOptionalGmailPicker() }
+        binding.btnUploadBackup.setOnClickListener {
+            GmailBackupHelper.shareVCardBackup(requireContext(), prefs.connectedGmail)
+            refreshGmailCard()
+        }
+        binding.btnImportVcf.setOnClickListener {
+            importVcfLauncher.launch(arrayOf("text/x-vcard", "text/vcard", "text/*", "application/octet-stream"))
+        }
+
+        // Toggles
         binding.swOverlayEnabled.isChecked = prefs.overlayEnabled
+        binding.swSmsProtection.isChecked = prefs.smsProtectionEnabled
         binding.swShowForContacts.isChecked = prefs.showForContacts
         binding.swDirectCall.isChecked = prefs.directCallEnabled
         binding.swInternetSearch.isChecked = prefs.internetSearchEnabled
@@ -104,6 +138,7 @@ class SettingsFragment : Fragment() {
         binding.swBlockHidden.isChecked = prefs.blockHiddenNumbers
 
         binding.swOverlayEnabled.setOnCheckedChangeListener { _, v -> prefs.overlayEnabled = v }
+        binding.swSmsProtection.setOnCheckedChangeListener { _, v -> prefs.smsProtectionEnabled = v }
         binding.swShowForContacts.setOnCheckedChangeListener { _, v -> prefs.showForContacts = v }
         binding.swDirectCall.setOnCheckedChangeListener { _, v -> prefs.directCallEnabled = v }
         binding.swInternetSearch.setOnCheckedChangeListener { _, v -> prefs.internetSearchEnabled = v }
@@ -205,12 +240,70 @@ class SettingsFragment : Fragment() {
 
         buildThemePicker()
         applyTheme()
+        refreshGmailCard()
+    }
+
+    private fun showOptionalGmailPicker() {
+        val ctx = requireContext()
+        val app = CallerLensApp.get()
+        if (!PermissionHelper.hasContactsPermission(ctx)) {
+            permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
+            Toast.makeText(ctx, "Allow Contacts permission to see your Gmail accounts", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val accounts = ContactsSyncManager.listGoogleAccounts(ctx)
+        val options = mutableListOf("All Phone Contacts (No Gmail Filter)")
+        options.addAll(accounts)
+        if (app.prefs.connectedGmail.isNotBlank()) {
+            options.add("Disconnect Gmail")
+        }
+
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("Optional Gmail Sync (No Sign-In)")
+            .setItems(options.toTypedArray()) { _, idx ->
+                val chosen = options[idx]
+                when {
+                    chosen.startsWith("All Phone") || chosen == "Disconnect Gmail" -> {
+                        app.prefs.connectedGmail = ""
+                        Toast.makeText(ctx, "Using all local phone contacts", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {
+                        app.prefs.connectedGmail = chosen
+                        Toast.makeText(ctx, "Syncing contacts from $chosen", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    ContactsSyncManager.sync(ctx, app.database, app.prefs)
+                }
+                refreshGmailCard()
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun refreshGmailCard() {
+        val b = _binding ?: return
+        val prefs = CallerLensApp.get().prefs
+        val email = prefs.connectedGmail
+        val lastBackup = prefs.lastGmailBackupAt
+        b.tvGmailStatus.text = if (email.isNotBlank()) {
+            "Connected: $email"
+        } else {
+            "No Gmail connected (sign-in not required)"
+        }
+        b.tvGmailSub.text = if (lastBackup > 0L) {
+            "Last backup shared: ${FormatUtil.formatRelativeTime(lastBackup)} • Upload .vcf to Drive or Gmail anytime."
+        } else {
+            "Optional: choose an on-device Gmail account to sync or export a .vcf backup."
+        }
+        b.btnConnectGmail.text = if (email.isNotBlank()) "Change" else "Connect Gmail"
     }
 
     override fun onResume() {
         super.onResume()
         applyTheme()
         buildChecklist()
+        refreshGmailCard()
     }
 
     private fun buildThemePicker() {
@@ -254,9 +347,7 @@ class SettingsFragment : Fragment() {
                     background = GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
                         setColor(t.primary)
-                        if (isSelected) {
-                            setStroke((3 * density).toInt(), Color.parseColor("#0F172A"))
-                        }
+                        if (isSelected) setStroke((3 * density).toInt(), Color.parseColor("#0F172A"))
                     }
                 }
 
@@ -296,15 +387,17 @@ class SettingsFragment : Fragment() {
 
         ThemeManager.stylePrimaryButton(b.btnSettingsTestPopup, theme)
         ThemeManager.styleTonalButton(b.btnOpenDirectory, theme)
+        ThemeManager.styleTonalButton(b.btnConnectGmail, theme)
+        ThemeManager.stylePrimaryButton(b.btnUploadBackup, theme)
         ThemeManager.stylePrimaryButton(b.btnSaveApi, theme)
         ThemeManager.styleTonalButton(b.btnTestApi, theme)
 
-        listOf(b.themeCard, b.callerIdCard, b.spamCard, b.apiCard, b.tipsCard).forEach {
+        listOf(b.themeCard, b.gmailCard, b.callerIdCard, b.spamCard, b.apiCard, b.tipsCard).forEach {
             ThemeManager.styleCard(it, theme)
         }
         listOf(
-            b.swOverlayEnabled, b.swShowForContacts, b.swDirectCall, b.swInternetSearch,
-            b.swFallbackReceiver, b.swAutoBlockRules, b.swAutoBlock140,
+            b.swOverlayEnabled, b.swSmsProtection, b.swShowForContacts, b.swDirectCall,
+            b.swInternetSearch, b.swFallbackReceiver, b.swAutoBlockRules, b.swAutoBlock140,
             b.swSilenceHighRisk, b.swBlockHidden, b.swApiEnabled
         ).forEach { ThemeManager.styleSwitch(it, theme) }
 
@@ -319,11 +412,19 @@ class SettingsFragment : Fragment() {
         val b = _binding ?: return
         val theme = ThemeManager.current()
         val (done, total) = PermissionHelper.countReadiness(ctx)
-        b.settingsReadySubtitle.text = if (done == total) {
-            "All $total permissions ready • ${theme.name}"
-        } else {
-            "$done of $total permissions ready • Tap Enable"
+
+        // Clean UI when all permissions are granted: hide checklist completely!
+        if (done == total) {
+            b.settingsReadySubtitle.text = "Protected • ${theme.name}"
+            b.setupSectionLabel.visibility = View.GONE
+            b.settingsChecklistContainer.visibility = View.GONE
+            b.settingsChecklistContainer.removeAllViews()
+            return
         }
+
+        b.settingsReadySubtitle.text = "$done of $total permissions enabled"
+        b.setupSectionLabel.visibility = View.VISIBLE
+        b.settingsChecklistContainer.visibility = View.VISIBLE
 
         val container = b.settingsChecklistContainer
         container.removeAllViews()
@@ -335,13 +436,16 @@ class SettingsFragment : Fragment() {
                 val intent = PermissionHelper.createCallScreeningRoleIntent(ctx)
                 if (intent != null) roleLauncher.launch(intent) else PermissionHelper.openDefaultAppsSettings(ctx)
             },
-            CheckItem("Display Over Other Apps", "Show floating caller name card", PermissionHelper.canDrawOverlays(ctx)) {
+            CheckItem("Display Over Other Apps", "Floating call & SMS warning card", PermissionHelper.canDrawOverlays(ctx)) {
                 startActivity(PermissionHelper.createOverlaySettingsIntent(ctx))
             },
             CheckItem("Phone & 1-Tap Calling", "Direct calling & Realme fallback", PermissionHelper.hasPhoneStatePermission(ctx) && PermissionHelper.hasCallPhonePermission(ctx)) {
                 permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
             },
             CheckItem("Contacts Sync Access", "Sync saved names instantly", PermissionHelper.hasContactsPermission(ctx)) {
+                permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
+            },
+            CheckItem("Spam SMS Protection", "Popup warnings for scam SMS", PermissionHelper.hasSmsPermission(ctx)) {
                 permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
             },
             CheckItem("Popup Notifications", "Show caller name at top of screen", PermissionHelper.hasNotificationPermission(ctx)) {
@@ -354,28 +458,22 @@ class SettingsFragment : Fragment() {
                     PermissionHelper.openRealmeAutoStartSettings(ctx)
                 }
             }
-        )
+        ).filter { !it.ready }
 
         val inflater = LayoutInflater.from(ctx)
         for (item in items) {
             val row = ItemSetupRowBinding.inflate(inflater, container, false)
             row.setupTitle.text = item.title
             row.setupDesc.text = item.desc
-            val dotColor = ContextCompat.getColor(ctx, if (item.ready) R.color.accent_green else R.color.accent_amber)
+            val dotColor = ContextCompat.getColor(ctx, R.color.accent_amber)
             row.setupDot.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(dotColor)
             }
-            if (item.ready) {
-                row.setupActionBtn.text = "Done"
-                row.setupActionBtn.setTextColor(ContextCompat.getColor(ctx, R.color.accent_green))
-                row.setupActionBtn.isEnabled = false
-            } else {
-                row.setupActionBtn.text = "Enable"
-                ThemeManager.styleTonalButton(row.setupActionBtn, theme)
-                row.setupActionBtn.isEnabled = true
-                row.setupActionBtn.setOnClickListener { item.action() }
-            }
+            row.setupActionBtn.text = "Enable"
+            ThemeManager.styleTonalButton(row.setupActionBtn, theme)
+            row.setupActionBtn.isEnabled = true
+            row.setupActionBtn.setOnClickListener { item.action() }
             container.addView(row.root)
         }
     }

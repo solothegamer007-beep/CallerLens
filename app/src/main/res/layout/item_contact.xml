@@ -20,15 +20,13 @@
             android:paddingHorizontal="12dp"
             android:paddingVertical="10dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/contactAvatar"
                 android:layout_width="@dimen/contact_avatar_size"
                 android:layout_height="@dimen/contact_avatar_size"
-                android:gravity="center"
-                android:text="AM"
-                android:textColor="@color/white"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:contentDescription="Contact icon"
+                android:padding="10dp"
+                android:src="@drawable/ic_cute_person" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -66,8 +64,8 @@
                 android:layout_height="@dimen/contact_call_btn_height"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:minWidth="68dp"
-                android:paddingHorizontal="12dp"
+                android:minWidth="64dp"
+                android:paddingHorizontal="11dp"
                 android:text="Call"
                 android:textAllCaps="false"
                 android:textColor="@color/white"

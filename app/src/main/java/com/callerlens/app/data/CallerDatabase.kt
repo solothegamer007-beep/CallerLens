@@ -10,16 +10,26 @@ import com.callerlens.app.model.CallerSource
 import com.callerlens.app.model.DirectoryEntry
 import com.callerlens.app.model.ScreenedCall
 import com.callerlens.app.model.SpamLevel
+import com.callerlens.app.model.SyncedContact
 
 class CallerDatabase(context: Context) :
     SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
-    private val appContext = context.applicationContext
-
     override fun onCreate(db: SQLiteDatabase) {
+        createTables(db)
+        seedInitialData(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            createSyncedContactsTable(db)
+        }
+    }
+
+    private fun createTables(db: SQLiteDatabase) {
         db.execSQL(
             """
-            CREATE TABLE directory_entries (
+            CREATE TABLE IF NOT EXISTS directory_entries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 phone_number TEXT NOT NULL,
                 normalized_number TEXT NOT NULL UNIQUE,
@@ -31,11 +41,11 @@ class CallerDatabase(context: Context) :
             )
             """.trimIndent()
         )
-        db.execSQL("CREATE INDEX idx_dir_norm ON directory_entries(normalized_number)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_dir_norm ON directory_entries(normalized_number)")
 
         db.execSQL(
             """
-            CREATE TABLE blocked_rules (
+            CREATE TABLE IF NOT EXISTS blocked_rules (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 pattern TEXT NOT NULL UNIQUE,
                 label TEXT NOT NULL,
@@ -49,7 +59,7 @@ class CallerDatabase(context: Context) :
 
         db.execSQL(
             """
-            CREATE TABLE screened_calls (
+            CREATE TABLE IF NOT EXISTS screened_calls (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 raw_number TEXT NOT NULL,
                 normalized_number TEXT NOT NULL,
@@ -66,11 +76,11 @@ class CallerDatabase(context: Context) :
             )
             """.trimIndent()
         )
-        db.execSQL("CREATE INDEX idx_calls_ts ON screened_calls(timestamp DESC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_calls_ts ON screened_calls(timestamp DESC)")
 
         db.execSQL(
             """
-            CREATE TABLE lookup_cache (
+            CREATE TABLE IF NOT EXISTS lookup_cache (
                 normalized_number TEXT PRIMARY KEY,
                 display_name TEXT NOT NULL,
                 category TEXT NOT NULL,
@@ -83,17 +93,30 @@ class CallerDatabase(context: Context) :
             """.trimIndent()
         )
 
-        seedInitialData(db)
+        createSyncedContactsTable(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future migrations go here
+    private fun createSyncedContactsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS synced_contacts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                contact_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                phone_number TEXT NOT NULL,
+                normalized_number TEXT NOT NULL UNIQUE,
+                last10 TEXT NOT NULL,
+                label TEXT NOT NULL DEFAULT 'Mobile',
+                starred INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_sc_last10 ON synced_contacts(last10)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_sc_name ON synced_contacts(name)")
     }
 
     private fun seedInitialData(db: SQLiteDatabase) {
         val now = System.currentTimeMillis()
-
-        // Default helpful Indian rules (140 telemarketer rule disabled by default so user chooses)
         val defaultRules = listOf(
             BlockedRule(pattern = "140", label = "TRAI Telemarketers (140*)", isPrefix = true, action = BlockedRule.ACTION_SILENCE, enabled = false, createdAt = now),
             BlockedRule(pattern = "+91140", label = "India Promo (+91-140*)", isPrefix = true, action = BlockedRule.ACTION_SILENCE, enabled = false, createdAt = now)
@@ -110,7 +133,6 @@ class CallerDatabase(context: Context) :
             db.insertWithOnConflict("blocked_rules", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
         }
 
-        // Useful public helpline entries in local directory
         val seedEntries = listOf(
             DirectoryEntry(phoneNumber = "1930", normalizedNumber = "1930", name = "National Cyber Crime Helpline", category = "Government", isSpam = false, notes = "Report online financial fraud immediately", updatedAt = now),
             DirectoryEntry(phoneNumber = "1909", normalizedNumber = "1909", name = "TRAI DND Complaint", category = "Telecom", isSpam = false, notes = "Do Not Disturb spam reporting", updatedAt = now),
@@ -132,6 +154,87 @@ class CallerDatabase(context: Context) :
             db.insertWithOnConflict("directory_entries", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
         }
     }
+
+    // --- Synced Contacts ---
+
+    fun replaceSyncedContacts(contacts: List<SyncedContact>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("synced_contacts", null, null)
+            for (c in contacts) {
+                val cv = ContentValues().apply {
+                    put("contact_id", c.contactId)
+                    put("name", c.name)
+                    put("phone_number", c.phoneNumber)
+                    put("normalized_number", c.normalizedNumber)
+                    put("last10", c.last10)
+                    put("label", c.label)
+                    put("starred", if (c.starred) 1 else 0)
+                }
+                db.insertWithOnConflict("synced_contacts", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun findSyncedContact(rawNumber: String): SyncedContact? {
+        val norm = IndianNumberIntel.normalizeNumber(rawNumber)
+        val last10 = IndianNumberIntel.last10Digits(rawNumber)
+        val sql = if (last10.length >= 7) {
+            "SELECT * FROM synced_contacts WHERE normalized_number = ? OR last10 = ? LIMIT 1"
+        } else {
+            "SELECT * FROM synced_contacts WHERE normalized_number = ? OR phone_number = ? LIMIT 1"
+        }
+        val args = if (last10.length >= 7) arrayOf(norm, last10) else arrayOf(norm, rawNumber.trim())
+        readableDatabase.rawQuery(sql, args).use { c ->
+            if (c.moveToFirst()) return readSyncedContact(c)
+        }
+        return null
+    }
+
+    fun searchSyncedContacts(query: String, limit: Int = 300): List<SyncedContact> {
+        val list = mutableListOf<SyncedContact>()
+        val trimmed = query.trim()
+        val cursor = if (trimmed.isEmpty()) {
+            readableDatabase.rawQuery(
+                "SELECT * FROM synced_contacts ORDER BY starred DESC, name COLLATE NOCASE ASC LIMIT ?",
+                arrayOf(limit.toString())
+            )
+        } else {
+            val digits = IndianNumberIntel.digitsOnly(trimmed)
+            val nameLike = "%$trimmed%"
+            val numLike = if (digits.isNotEmpty()) "%$digits%" else "%$trimmed%"
+            readableDatabase.rawQuery(
+                """
+                SELECT * FROM synced_contacts
+                WHERE name LIKE ? OR phone_number LIKE ? OR normalized_number LIKE ? OR last10 LIKE ?
+                ORDER BY starred DESC, name COLLATE NOCASE ASC
+                LIMIT ?
+                """.trimIndent(),
+                arrayOf(nameLike, numLike, numLike, numLike, limit.toString())
+            )
+        }
+        cursor.use { c ->
+            while (c.moveToNext()) list.add(readSyncedContact(c))
+        }
+        return list
+    }
+
+    fun getSyncedContactsCount(): Int = scalarCount("SELECT COUNT(*) FROM synced_contacts")
+
+    private fun readSyncedContact(c: android.database.Cursor) = SyncedContact(
+        id = c.getLong(c.getColumnIndexOrThrow("id")),
+        contactId = c.getString(c.getColumnIndexOrThrow("contact_id")),
+        name = c.getString(c.getColumnIndexOrThrow("name")),
+        phoneNumber = c.getString(c.getColumnIndexOrThrow("phone_number")),
+        normalizedNumber = c.getString(c.getColumnIndexOrThrow("normalized_number")),
+        last10 = c.getString(c.getColumnIndexOrThrow("last10")),
+        label = c.getString(c.getColumnIndexOrThrow("label")),
+        starred = c.getInt(c.getColumnIndexOrThrow("starred")) == 1
+    )
 
     // --- Directory CRUD ---
 
@@ -294,8 +397,8 @@ class CallerDatabase(context: Context) :
             val matched = if (rule.isPrefix) {
                 rawNumber.startsWith(p) ||
                     norm.startsWith(p) ||
-                    digits.startsWith(pDigits) && pDigits.isNotEmpty() ||
-                    indiaBody.startsWith(pDigits) && pDigits.isNotEmpty()
+                    (digits.startsWith(pDigits) && pDigits.isNotEmpty()) ||
+                    (indiaBody.startsWith(pDigits) && pDigits.isNotEmpty())
             } else {
                 val pNorm = IndianNumberIntel.normalizeNumber(p)
                 val pLast10 = IndianNumberIntel.last10Digits(p)
@@ -311,18 +414,33 @@ class CallerDatabase(context: Context) :
     // --- Screened Call Logs ---
 
     fun logScreenedCall(info: CallerInfo, actionTaken: String): Long {
-        // Avoid double-logging the same number within 10 seconds (CallScreeningService + PHONE_STATE fallback)
+        val key = info.normalizedNumber.ifEmpty { info.rawNumber }
         val tenSecAgo = System.currentTimeMillis() - 10_000L
         readableDatabase.rawQuery(
             "SELECT id FROM screened_calls WHERE normalized_number = ? AND timestamp > ? LIMIT 1",
-            arrayOf(info.normalizedNumber.ifEmpty { info.rawNumber }, tenSecAgo.toString())
+            arrayOf(key, tenSecAgo.toString())
         ).use { c ->
-            if (c.moveToFirst()) return c.getLong(0)
+            if (c.moveToFirst()) {
+                val id = c.getLong(0)
+                // Upgrade existing recent entry if a better caller name was found in background search
+                if (!info.displayName.startsWith("Unknown") && info.source != CallerSource.INDIA_INTEL) {
+                    val upd = ContentValues().apply {
+                        put("display_name", info.displayName)
+                        put("category", info.category)
+                        put("source", info.source.name)
+                        put("spam_level", info.spamLevel.name)
+                        put("spam_score", info.spamScore)
+                        put("spam_reason", info.spamReason)
+                    }
+                    writableDatabase.update("screened_calls", upd, "id = ?", arrayOf(id.toString()))
+                }
+                return id
+            }
         }
 
         val cv = ContentValues().apply {
             put("raw_number", info.rawNumber)
-            put("normalized_number", info.normalizedNumber.ifEmpty { info.rawNumber })
+            put("normalized_number", key)
             put("display_name", info.displayName)
             put("category", info.category)
             put("location", info.location)
@@ -342,24 +460,17 @@ class CallerDatabase(context: Context) :
         val args = mutableListOf<String>()
 
         when (filter) {
-            "SPAM" -> {
-                whereClauses.add("(spam_score >= 55 OR action_taken IN ('REJECTED','SILENCED'))")
-            }
-            "BLOCKED" -> {
-                whereClauses.add("action_taken IN ('REJECTED','SILENCED')")
-            }
-            "UNKNOWN" -> {
-                whereClauses.add("source NOT IN ('CONTACTS','LOCAL_DIRECTORY')")
-            }
+            "SPAM" -> whereClauses.add("(spam_score >= 55 OR action_taken IN ('REJECTED','SILENCED'))")
+            "BLOCKED" -> whereClauses.add("action_taken IN ('REJECTED','SILENCED')")
+            "OUTGOING" -> whereClauses.add("action_taken = 'OUTGOING'")
+            "UNKNOWN" -> whereClauses.add("source NOT IN ('CONTACTS','LOCAL_DIRECTORY')")
         }
 
         val q = query.trim()
         if (q.isNotEmpty()) {
             whereClauses.add("(display_name LIKE ? OR raw_number LIKE ? OR location LIKE ?)")
             val like = "%$q%"
-            args.add(like)
-            args.add(like)
-            args.add(like)
+            args.add(like); args.add(like); args.add(like)
         }
 
         val where = if (whereClauses.isEmpty()) "" else "WHERE ${whereClauses.joinToString(" AND ")}"
@@ -394,7 +505,7 @@ class CallerDatabase(context: Context) :
         writableDatabase.delete("screened_calls", null, null)
     }
 
-    // --- API Cache ---
+    // --- API / Web Cache ---
 
     fun cacheApiResult(info: CallerInfo) {
         if (info.normalizedNumber.isEmpty()) return
@@ -446,14 +557,13 @@ class CallerDatabase(context: Context) :
         writableDatabase.delete("lookup_cache", null, null)
     }
 
-    // --- Stats ---
-
     fun getStats(): Stats {
         val total = scalarCount("SELECT COUNT(*) FROM screened_calls")
         val spam = scalarCount("SELECT COUNT(*) FROM screened_calls WHERE spam_score >= 55 OR action_taken IN ('REJECTED','SILENCED')")
         val blocked = scalarCount("SELECT COUNT(*) FROM blocked_rules WHERE enabled = 1")
         val directory = scalarCount("SELECT COUNT(*) FROM directory_entries")
-        return Stats(total, spam, blocked, directory)
+        val contacts = getSyncedContactsCount()
+        return Stats(total, spam, blocked, directory, contacts)
     }
 
     private fun scalarCount(sql: String): Int {
@@ -518,13 +628,11 @@ class CallerDatabase(context: Context) :
             val ch = line[i]
             when {
                 ch == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> {
-                    cur.append('"')
-                    i++
+                    cur.append('"'); i++
                 }
                 ch == '"' -> inQuotes = !inQuotes
                 ch == ',' && !inQuotes -> {
-                    out.add(cur.toString())
-                    cur.clear()
+                    out.add(cur.toString()); cur.clear()
                 }
                 else -> cur.append(ch)
             }
@@ -538,11 +646,12 @@ class CallerDatabase(context: Context) :
         val totalScreened: Int,
         val spamDetected: Int,
         val activeRules: Int,
-        val directoryCount: Int
+        val directoryCount: Int,
+        val syncedContacts: Int
     )
 
     companion object {
         private const val DB_NAME = "callerlens.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
     }
 }

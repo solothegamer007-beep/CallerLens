@@ -1,22 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_primary">#0A0F1C</color>
-    <color name="bg_surface">#111827</color>
-    <color name="bg_surface_elevated">#1A2336</color>
-    <color name="bg_stroke">#263248</color>
+    <!-- Bright, high-contrast, senior-friendly Cyan palette -->
+    <color name="bg_primary">#ECFEFF</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_surface_elevated">#E0F7FA</color>
+    <color name="bg_stroke">#A5F3FC</color>
 
-    <color name="accent_blue">#3B82F6</color>
-    <color name="accent_blue_soft">#172B4D</color>
-    <color name="accent_cyan">#22D3EE</color>
-    <color name="accent_green">#10B981</color>
-    <color name="accent_green_soft">#0D3025</color>
-    <color name="accent_amber">#F59E0B</color>
-    <color name="accent_amber_soft">#36260A</color>
-    <color name="accent_red">#EF4444</color>
-    <color name="accent_red_soft">#3A1418</color>
+    <color name="accent_cyan_dark">#0E7490</color>
+    <color name="accent_cyan">#0891B2</color>
+    <color name="accent_cyan_bright">#06B6D4</color>
+    <color name="accent_cyan_soft">#CFFAFE</color>
+    <color name="accent_cyan_tint">#E0F9FD</color>
 
-    <color name="text_primary">#F8FAFC</color>
-    <color name="text_secondary">#94A3B8</color>
-    <color name="text_muted">#64748B</color>
+    <color name="accent_green">#059669</color>
+    <color name="accent_green_bright">#10B981</color>
+    <color name="accent_green_soft">#D1FAE5</color>
+    <color name="accent_amber">#D97706</color>
+    <color name="accent_amber_soft">#FEF3C7</color>
+    <color name="accent_red">#DC2626</color>
+    <color name="accent_red_soft">#FEE2E2</color>
+
+    <color name="text_primary">#083344</color>
+    <color name="text_secondary">#155E75</color>
+    <color name="text_muted">#4E7A89</color>
     <color name="white">#FFFFFF</color>
 </resources>

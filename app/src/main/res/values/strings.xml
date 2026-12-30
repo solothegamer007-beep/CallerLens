@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CallerLens</string>
-    <string name="nav_home">Home</string>
+    <string name="nav_dialer">Dialer</string>
+    <string name="nav_contacts">Contacts</string>
     <string name="nav_recents">Calls</string>
-    <string name="nav_directory">Directory</string>
     <string name="nav_settings">Settings</string>
 </resources>

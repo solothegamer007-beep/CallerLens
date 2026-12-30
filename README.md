@@ -1,43 +1,36 @@
-# CallerLens (Realme GT 6T)
+# CallerLens v2.0.0 (Realme GT 6T — Cyan Senior-Friendly Dialer)
 
-A Truecaller-style Android Caller ID & Spam Shield app built in Kotlin + Material 3, tuned for **Realme GT 6T** (`minSdk 29`, `targetSdk 35`).
+A big, curvy, bright **Cyan** Android Dialer & Truecaller-style Caller ID app built in Kotlin + Material 3 for **Realme GT 6T** (`minSdk 29`, `targetSdk 35`).
 
-## Download APK
+## Download APK (Latest: v2.0.0)
 
-- **[Direct Download: CallerLens-v1.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/raw/main/releases/CallerLens-v1.0.0.apk)** (11 MB)
-- **File Page:** [releases/CallerLens-v1.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v1.0.0.apk)
-- **SHA-256:** `edfd5e9dd2118a72a149274069d2f611b70de9159a69c097c3a96264b17595a9`
+- **[Direct Download: CallerLens-v2.0.0.apk](https://raw.githubusercontent.com/solothegamer007-beep/CallerLens/main/releases/CallerLens-v2.0.0.apk)**
+- **File Page:** [releases/CallerLens-v2.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v2.0.0.apk)
+- **SHA-256:** `35488162edf63e089cf2a9c348a99431599e3dab50b24c938de193eef3f31dc1`
 
-## Features
+*(Previous build: [CallerLens-v1.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v1.0.0.apk))*
 
-- **Official `CallScreeningService`:** Assigns the Android **Caller ID & Spam** role without replacing Google Dialer / ODialer, plus a `PHONE_STATE` fallback receiver for Realme UI reliability.
-- **Draggable Floating Caller ID Overlay:** Shows caller name, initials, number, Indian telecom circle/carrier, source chip, spam warning banner, and quick **Block / Spam**, **Copy**, and **Dismiss** buttons.
-- **Multi-Layer Caller Identification:**
-  1. Saved Contacts (`ContactsContract`)
-  2. Local Custom Directory & Blocklist Rules (exact or prefix match, reject or silence, CSV Import/Export)
-  3. API Lookup Cache (14-day local SQLite cache)
-  4. Optional Plug-in Custom REST Lookup API (supports `{number}`, `{digits}`, `{last10}`, Bearer/API key, custom JSON field paths, presets for Custom JSON / Numverify / AbstractAPI)
-  5. Offline Indian Telecom Intelligence (TRAI `140*` telemarketers, `160`/`1600` regulated banking/service series, `1800`/`1860` toll-free, emergency short codes, STD landlines, approximate mobile circle/operator hints, international risk scoring)
-- **Instant Demo Previews:** Built-in **Test Overlay** and **Test 140 Spam** buttons on the Home tab.
+## What's New in v2.0.0
+
+1. **Big, Curvy Cyan Dialer UI:** Bright high-contrast cyan theme with oversized rounded keypad buttons (`0–9`, `*`, `#`), extra-large text (`20–30sp`), and a huge green **CALL** button designed to be super easy for older eyes and fingers.
+2. **Phone Contacts Sync:** Dedicated **Contacts** tab syncs all phone contacts into a fast local SQLite database for instant name matching and **1-tap calling** (auto-syncs in background too).
+3. **Heads-Up Name Popup Notification on Incoming Calls:** High-priority cyan notification (`PRIORITY_MAX`, `CATEGORY_CALL`) pops up the caller's name clearly at the top of the screen, alongside the big curvy white/cyan floating overlay card.
+4. **Caller Name Shown When Dialing:** Live name card appears right above the keypad as you type digits, and shows an outgoing name notification + overlay when you tap **CALL**.
+5. **Fast Parallel Background Internet Search:** If a number isn't saved in your contacts/directory, CallerLens immediately responds locally and simultaneously races a fast background internet lookup (plus your optional Custom REST API) to update the caller name notification/overlay/card as quickly as possible.
+6. **Direct 1-Tap Calling (`CALL_PHONE`):** Optional easy-mode direct calling from Dialer, Contacts, and Calls tabs (falls back cleanly to the system dialer if disabled).
 
 ## Setup on Realme GT 6T (Realme UI)
 
-1. Install `CallerLens-v1.0.0.apk` (allow **Install unknown apps** if prompted).
-2. Open **CallerLens** and enable all 6 checklist items on the **Home** tab:
+1. Download and install `CallerLens-v2.0.0.apk` (updates right over v1.0.0 if installed).
+2. Open **CallerLens** → tap **Setup** (top right of Dialer) or open **Settings**.
+3. Tap **Enable** on all 6 checklist items:
    - Caller ID & Spam Role → **CallerLens**
    - Display Over Other Apps → **ON**
-   - Phone State & Call Log, Contacts, Notifications → **Allow**
+   - Phone & 1-Tap Calling → **Allow**
+   - Contacts Sync Access → **Allow**
+   - Popup Notifications → **Allow**
    - Unrestricted Battery → **Allow**
-3. Recommended Realme UI background settings (also linked under **Settings**):
-   - **App Info → Battery usage** → turn ON **Allow background activity** & **Auto-launch**
-   - **App Info → Pause app activity if unused** → turn **OFF**
-   - **Recents** → tap `⋮` on CallerLens → **Lock**
+4. Open the **Contacts** tab → tap **Sync Now** once to load all contacts.
+5. Recommended Realme UI anti-kill settings: **Battery → Allow background activity & Auto-launch ON**, **Pause app activity if unused OFF**, and **Lock** CallerLens in Recents.
 
-> **Note:** No standalone APK can query Truecaller's closed private database. Out of the box, CallerLens identifies your contacts, local/CSV directory, Indian telecom prefix/circle hints, and spam rules offline. To resolve arbitrary unknown strangers in real time, configure a lookup API under **Settings → Live Lookup API**.
-
-## Build from Source
-
-```bash
-gradle assembleRelease --no-daemon
-```
-Output: `app/build/outputs/apk/release/app-release.apk`
+> **Honest Note on Unknown Strangers:** No standalone APK can access Truecaller's closed private database. Out of the box, CallerLens searches your synced contacts, local/CSV directory, cached lookups, Indian telecom intel (`140*`, `160*`, STD, circles), and best-effort public web search (DuckDuckGo Instant Answer JSON). For guaranteed real-time names of arbitrary strangers, plug in a dedicated lookup API under **Settings → Custom Lookup API**.

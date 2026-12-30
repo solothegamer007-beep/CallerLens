@@ -1,6 +1,5 @@
 package com.callerlens.app.util
 
-import android.content.Context
 import android.graphics.Color
 import android.text.format.DateUtils
 import com.callerlens.app.model.SpamLevel
@@ -12,13 +11,13 @@ import kotlin.math.abs
 object FormatUtil {
 
     private val avatarPalette = intArrayOf(
-        Color.parseColor("#2563EB"),
+        Color.parseColor("#0891B2"),
+        Color.parseColor("#06B6D4"),
+        Color.parseColor("#0E7490"),
         Color.parseColor("#0D9488"),
-        Color.parseColor("#7C3AED"),
         Color.parseColor("#0284C7"),
-        Color.parseColor("#059669"),
-        Color.parseColor("#4F46E5"),
-        Color.parseColor("#0891B2")
+        Color.parseColor("#14B8A6"),
+        Color.parseColor("#155E75")
     )
 
     fun initials(name: String, fallbackNumber: String): String {
@@ -44,20 +43,20 @@ object FormatUtil {
     }
 
     fun spamBadgeColor(spamLevel: SpamLevel): Int = when (spamLevel) {
-        SpamLevel.HIGH, SpamLevel.BLOCKED -> Color.parseColor("#EF4444")
-        SpamLevel.CAUTION -> Color.parseColor("#F59E0B")
-        SpamLevel.SAFE -> Color.parseColor("#10B981")
-        SpamLevel.NORMAL -> Color.parseColor("#3B82F6")
+        SpamLevel.HIGH, SpamLevel.BLOCKED -> Color.parseColor("#B91C1C")
+        SpamLevel.CAUTION -> Color.parseColor("#B45309")
+        SpamLevel.SAFE -> Color.parseColor("#047857")
+        SpamLevel.NORMAL -> Color.parseColor("#0E7490")
     }
 
     fun spamBadgeBgColor(spamLevel: SpamLevel): Int = when (spamLevel) {
-        SpamLevel.HIGH, SpamLevel.BLOCKED -> Color.parseColor("#3B1518")
-        SpamLevel.CAUTION -> Color.parseColor("#38280D")
-        SpamLevel.SAFE -> Color.parseColor("#0E3228")
-        SpamLevel.NORMAL -> Color.parseColor("#152A4A")
+        SpamLevel.HIGH, SpamLevel.BLOCKED -> Color.parseColor("#FEE2E2")
+        SpamLevel.CAUTION -> Color.parseColor("#FEF3C7")
+        SpamLevel.SAFE -> Color.parseColor("#D1FAE5")
+        SpamLevel.NORMAL -> Color.parseColor("#CFFAFE")
     }
 
-    fun formatRelativeTime(context: Context, timestampMs: Long): String {
+    fun formatRelativeTime(timestampMs: Long): String {
         val now = System.currentTimeMillis()
         val diff = now - timestampMs
         return when {

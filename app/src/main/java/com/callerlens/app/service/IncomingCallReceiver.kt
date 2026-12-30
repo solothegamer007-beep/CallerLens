@@ -30,7 +30,6 @@ class IncomingCallReceiver : BroadcastReceiver() {
                 val rawNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER) ?: return
                 val norm = IndianNumberIntel.normalizeNumber(rawNumber).ifEmpty { rawNumber }
 
-                // Skip duplicate overlay if CallScreeningService already handled this ringing call within 12s
                 val recentlyHandled =
                     prefs.lastOverlayShownNumber == norm &&
                         (System.currentTimeMillis() - prefs.lastOverlayShownAt) < 12_000L
@@ -40,14 +39,28 @@ class IncomingCallReceiver : BroadcastReceiver() {
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val engine = LookupEngine(context, app.database, prefs)
-                        val info = engine.identify(rawNumber, allowNetwork = true)
-                        app.database.logScreenedCall(info, "ALLOWED")
-                        if (prefs.overlayEnabled && (!info.isContact || prefs.showForContacts)) {
+                        // 1. Instant local match
+                        val fastInfo = engine.identifyLocal(rawNumber)
+                        app.database.logScreenedCall(fastInfo, "ALLOWED")
+                        CallerScreeningService.postCallerIdNotification(context, fastInfo, isOutgoing = false)
+                        val showOverlay = prefs.overlayEnabled && (!fastInfo.isContact || prefs.showForContacts)
+                        if (showOverlay) {
                             prefs.lastOverlayShownNumber = norm
                             prefs.lastOverlayShownAt = System.currentTimeMillis()
-                            OverlayService.show(context, info)
+                            OverlayService.show(context, fastInfo)
                         }
-                        CallerScreeningService.postCallerIdNotification(context, info)
+
+                        // 2. Fast parallel background internet lookup if unsaved
+                        if (engine.needsOnlineSearch(fastInfo)) {
+                            val upgraded = engine.searchOnlineParallel(rawNumber, fastInfo)
+                            if (upgraded != null) {
+                                app.database.logScreenedCall(upgraded, "ALLOWED")
+                                CallerScreeningService.postCallerIdNotification(context, upgraded, isOutgoing = false)
+                                if (showOverlay) {
+                                    OverlayService.show(context, upgraded)
+                                }
+                            }
+                        }
                     } catch (_: Exception) {
                     } finally {
                         pendingResult.finish()

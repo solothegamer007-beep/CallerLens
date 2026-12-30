@@ -43,7 +43,7 @@ class DirectoryAdapter(
             val tag = if (item.isSpam) "SPAM • ${item.category}" else item.category
             b.dirMeta.text = "${item.phoneNumber} • $tag"
             b.dirMeta.setTextColor(
-                if (item.isSpam) Color.parseColor("#FCA5A5") else Color.parseColor("#94A3B8")
+                if (item.isSpam) Color.parseColor("#B91C1C") else Color.parseColor("#155E75")
             )
             b.root.setOnClickListener { onClick(item) }
             b.dirDeleteBtn.setOnClickListener { onDelete(item) }

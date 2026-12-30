@@ -1,19 +1,20 @@
 package com.callerlens.app.model
 
 enum class CallerSource(val label: String) {
-    CONTACTS("Contacts"),
-    LOCAL_DIRECTORY("Saved Directory"),
+    CONTACTS("Saved Contact"),
+    LOCAL_DIRECTORY("My Directory"),
     BLOCK_RULE("Block Rule"),
-    CACHE("API Cache"),
+    CACHE("Saved Search"),
     EXTERNAL_API("Live API"),
-    INDIA_INTEL("Telecom Intel"),
+    INTERNET_SEARCH("Web Search"),
+    INDIA_INTEL("Telecom Info"),
     UNKNOWN("Unknown")
 }
 
 enum class SpamLevel(val label: String, val score: Int) {
     SAFE("Verified Safe", 0),
     NORMAL("Normal", 10),
-    CAUTION("Telemarketing / Caution", 55),
+    CAUTION("Caution / Promo", 55),
     HIGH("Likely Spam", 85),
     BLOCKED("Blocked", 100)
 }
@@ -34,6 +35,17 @@ data class CallerInfo(
     val isBlocked: Boolean = false,
     val notes: String = "",
     val lookedUpAt: Long = System.currentTimeMillis()
+)
+
+data class SyncedContact(
+    val id: Long = 0,
+    val contactId: String,
+    val name: String,
+    val phoneNumber: String,
+    val normalizedNumber: String,
+    val last10: String,
+    val label: String = "Mobile",
+    val starred: Boolean = false
 )
 
 data class DirectoryEntry(
@@ -89,5 +101,5 @@ data class ApiConfig(
     val carrierPath: String = "carrier",
     val locationPath: String = "location",
     val spamPath: String = "spam",
-    val timeoutMs: Int = 3200
+    val timeoutMs: Int = 2800
 )

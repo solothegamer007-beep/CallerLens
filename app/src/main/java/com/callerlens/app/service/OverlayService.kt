@@ -58,9 +58,10 @@ class OverlayService : Service() {
             ACTION_SHOW, ACTION_PREVIEW -> {
                 val info = extractCallerInfo(intent)
                 val isPreview = intent.action == ACTION_PREVIEW
+                val isOutgoing = intent.getBooleanExtra(EXTRA_IS_OUTGOING, false)
                 startForegroundSafely(info)
                 if (Settings.canDrawOverlays(this)) {
-                    showOverlay(info, isPreview)
+                    showOverlay(info, isPreview, isOutgoing)
                 } else {
                     stopSelf()
                 }
@@ -77,7 +78,7 @@ class OverlayService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CallerLensApp.CHANNEL_OVERLAY)
             .setSmallIcon(R.drawable.ic_shield_phone)
-            .setContentTitle("Identifying: ${info.displayName}")
+            .setContentTitle(info.displayName)
             .setContentText(info.rawNumber)
             .setContentIntent(openIntent)
             .setOngoing(true)
@@ -96,12 +97,11 @@ class OverlayService : Service() {
                 startForeground(NOTIF_ID, notification)
             }
         } catch (_: Exception) {
-            // If foreground start is restricted, still attempt overlay window gracefully
         }
     }
 
     @SuppressLint("ClickableViewAccessibility", "InflateParams")
-    private fun showOverlay(info: CallerInfo, isPreview: Boolean) {
+    private fun showOverlay(info: CallerInfo, isPreview: Boolean, isOutgoing: Boolean) {
         removeOverlay()
 
         val prefs = CallerLensApp.get().prefs
@@ -127,27 +127,36 @@ class OverlayService : Service() {
         val btnSpam = view.findViewById<TextView>(R.id.overlayBtnSpam)
         val btnDismiss = view.findViewById<TextView>(R.id.overlayBtnDismiss)
 
-        val accentColor = FormatUtil.spamBadgeColor(info.spamLevel)
+        val accentColor = if (info.spamLevel == SpamLevel.NORMAL) {
+            Color.parseColor("#0891B2")
+        } else {
+            FormatUtil.spamBadgeColor(info.spamLevel)
+        }
         val badgeBg = FormatUtil.spamBadgeBgColor(info.spamLevel)
 
-        // Accent styling
         accentBar.setBackgroundColor(accentColor)
         cardRoot.background = GradientDrawable().apply {
-            setColor(Color.parseColor("#F5111827"))
-            cornerRadius = dp(20).toFloat()
-            setStroke(dp(1), adjustAlpha(accentColor, 0.55f))
+            setColor(Color.parseColor("#FFFFFF"))
+            cornerRadius = dp(28).toFloat()
+            setStroke(dp(2), accentColor)
         }
         statusDot.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(accentColor)
         }
-        badgeText.text = if (isPreview) "PREVIEW • ${info.spamLevel.label.uppercase()}" else info.spamLevel.label.uppercase()
+
+        val callType = when {
+            isPreview -> "TEST POPUP"
+            isOutgoing -> "OUTGOING CALL"
+            else -> "INCOMING CALL"
+        }
+        badgeText.text = "$callType • ${info.spamLevel.label.uppercase()}"
         badgeText.setTextColor(accentColor)
 
         sourceChip.text = info.source.label
         sourceChip.background = GradientDrawable().apply {
             setColor(badgeBg)
-            cornerRadius = dp(8).toFloat()
+            cornerRadius = dp(12).toFloat()
         }
         sourceChip.setTextColor(accentColor)
 
@@ -171,10 +180,10 @@ class OverlayService : Service() {
             spamReasonBox.visibility = View.VISIBLE
             spamReasonBox.background = GradientDrawable().apply {
                 setColor(badgeBg)
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(14).toFloat()
             }
             spamReasonText.text = info.spamReason
-            spamReasonText.setTextColor(Color.parseColor("#F3F4F6"))
+            spamReasonText.setTextColor(accentColor)
         } else {
             spamReasonBox.visibility = View.GONE
         }
@@ -183,18 +192,15 @@ class OverlayService : Service() {
             removeOverlay()
             stopSelf()
         }
-
         btnDismiss.setOnClickListener {
             removeOverlay()
             stopSelf()
         }
-
         btnCopy.setOnClickListener {
             val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cb.setPrimaryClip(ClipData.newPlainText("Caller Number", info.rawNumber))
             Toast.makeText(this, "Copied ${info.rawNumber}", Toast.LENGTH_SHORT).show()
         }
-
         btnSpam.setOnClickListener {
             val app = CallerLensApp.get()
             if (info.normalizedNumber.isNotEmpty() && !isPreview) {
@@ -210,12 +216,12 @@ class OverlayService : Service() {
                     name = if (info.displayName.startsWith("Unknown")) "Spam Caller" else info.displayName,
                     category = "Spam",
                     isSpam = true,
-                    notes = "Blocked from incoming call overlay"
+                    notes = "Blocked from caller popup"
                 )
             }
             Toast.makeText(
                 this,
-                if (isPreview) "Preview: would block ${info.rawNumber}" else "Blocked ${info.rawNumber}",
+                if (isPreview) "Demo: would block ${info.rawNumber}" else "Blocked ${info.rawNumber}",
                 Toast.LENGTH_SHORT
             ).show()
             removeOverlay()
@@ -229,13 +235,13 @@ class OverlayService : Service() {
         }
 
         val defaultY = when (prefs.overlayPosition) {
-            PrefsManager.POS_TOP -> dp(72)
-            PrefsManager.POS_BOTTOM -> dp(96)
+            PrefsManager.POS_TOP -> dp(52)
+            PrefsManager.POS_BOTTOM -> dp(88)
             else -> prefs.overlayOffsetY
         }
 
         val displayWidth = resources.displayMetrics.widthPixels
-        val cardWidth = (displayWidth * 0.92f).toInt().coerceAtMost(dp(440))
+        val cardWidth = (displayWidth * 0.94f).toInt().coerceAtMost(dp(460))
 
         val params = WindowManager.LayoutParams(
             cardWidth,
@@ -252,7 +258,6 @@ class OverlayService : Service() {
         }
         layoutParams = params
 
-        // Drag vertically to reposition during call
         var initialY = 0
         var initialTouchY = 0f
         var dragging = false
@@ -297,17 +302,16 @@ class OverlayService : Service() {
             return
         }
 
-        // Slide/fade in animation
         view.alpha = 0f
-        view.translationY = -dp(24).toFloat()
+        view.translationY = -dp(20).toFloat()
         view.animate()
             .alpha(1f)
             .translationY(0f)
-            .setDuration(240)
+            .setDuration(220)
             .start()
 
         mainHandler.removeCallbacks(autoDismissRunnable)
-        val durationMs = (if (isPreview) 10 else prefs.overlayDurationSec) * 1000L
+        val durationMs = (if (isPreview) 8 else prefs.overlayDurationSec) * 1000L
         mainHandler.postDelayed(autoDismissRunnable, durationMs)
     }
 
@@ -347,11 +351,6 @@ class OverlayService : Service() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun adjustAlpha(color: Int, factor: Float): Int {
-        val alpha = (Color.alpha(color) * factor).toInt().coerceIn(0, 255)
-        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
-    }
-
     companion object {
         const val ACTION_SHOW = "com.callerlens.app.OVERLAY_SHOW"
         const val ACTION_PREVIEW = "com.callerlens.app.OVERLAY_PREVIEW"
@@ -368,8 +367,9 @@ class OverlayService : Service() {
         const val EXTRA_SPAM_LEVEL = "spam_level"
         const val EXTRA_SPAM_SCORE = "spam_score"
         const val EXTRA_SPAM_REASON = "spam_reason"
+        const val EXTRA_IS_OUTGOING = "is_outgoing"
 
-        fun show(context: Context, info: CallerInfo, isPreview: Boolean = false) {
+        fun show(context: Context, info: CallerInfo, isPreview: Boolean = false, isOutgoing: Boolean = false) {
             val intent = Intent(context, OverlayService::class.java).apply {
                 action = if (isPreview) ACTION_PREVIEW else ACTION_SHOW
                 putExtra(EXTRA_NUMBER, info.rawNumber)
@@ -382,6 +382,7 @@ class OverlayService : Service() {
                 putExtra(EXTRA_SPAM_LEVEL, info.spamLevel.name)
                 putExtra(EXTRA_SPAM_SCORE, info.spamScore)
                 putExtra(EXTRA_SPAM_REASON, info.spamReason)
+                putExtra(EXTRA_IS_OUTGOING, isOutgoing)
             }
             try {
                 context.startForegroundService(intent)

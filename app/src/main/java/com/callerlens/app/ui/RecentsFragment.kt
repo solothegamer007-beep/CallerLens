@@ -26,6 +26,7 @@ import com.callerlens.app.databinding.FragmentRecentsBinding
 import com.callerlens.app.model.BlockedRule
 import com.callerlens.app.model.ScreenedCall
 import com.callerlens.app.ui.adapters.CallAdapter
+import com.callerlens.app.util.CallHelper
 import com.callerlens.app.util.PermissionHelper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
@@ -47,12 +48,18 @@ class RecentsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        adapter = CallAdapter { call -> showCallActionsDialog(call) }
+        adapter = CallAdapter(
+            onClick = { call -> showCallActionsDialog(call) },
+            onCallBack = { call ->
+                CallHelper.dialAndIdentify(requireContext(), call.rawNumber, viewLifecycleOwner.lifecycleScope)
+            }
+        )
         binding.recentsRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.recentsRecycler.adapter = adapter
 
         binding.recentsFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             currentFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipOutgoing -> "OUTGOING"
                 R.id.chipSpam -> "SPAM"
                 R.id.chipBlocked -> "BLOCKED"
                 R.id.chipUnknown -> "UNKNOWN"
@@ -87,7 +94,7 @@ class RecentsFragment : Fragment() {
     private fun importDeviceCallLog() {
         val ctx = requireContext()
         if (!PermissionHelper.hasCallLogPermission(ctx)) {
-            Toast.makeText(ctx, "Grant Phone & Call Log permission on Home tab first", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "Grant Phone & Call Log permission in Settings first", Toast.LENGTH_SHORT).show()
             return
         }
         binding.btnSyncCallLog.text = "Scanning..."
@@ -106,15 +113,15 @@ class RecentsFragment : Fragment() {
                         null,
                         "${CallLog.Calls.DATE} DESC"
                     )?.use { c ->
-                        while (c.moveToNext() && imported < 50) {
+                        while (c.moveToNext() && imported < 60) {
                             val num = c.getString(0)?.trim().orEmpty()
                             val date = c.getLong(1)
                             val type = c.getInt(2)
                             if (num.isEmpty()) continue
-                            val info = engine.identify(num, allowNetwork = false).copy(lookedUpAt = date)
+                            val info = engine.identifyLocal(num).copy(lookedUpAt = date)
                             val action = when (type) {
                                 CallLog.Calls.BLOCKED_TYPE -> "REJECTED"
-                                CallLog.Calls.REJECTED_TYPE -> "ALLOWED"
+                                CallLog.Calls.OUTGOING_TYPE -> "OUTGOING"
                                 else -> "ALLOWED"
                             }
                             app.database.logScreenedCall(info, action)
@@ -137,6 +144,7 @@ class RecentsFragment : Fragment() {
         val ctx = requireContext()
         val actions = arrayOf(
             "Call back",
+            "Find name online now",
             "Copy number",
             "Save / Rename in Directory",
             "Mark as Spam & Block",
@@ -148,31 +156,39 @@ class RecentsFragment : Fragment() {
             .setItems(actions) { _, which ->
                 val app = CallerLensApp.get()
                 when (which) {
-                    0 -> {
-                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${call.rawNumber}"))
-                        startActivity(intent)
-                    }
+                    0 -> CallHelper.dialAndIdentify(ctx, call.rawNumber, viewLifecycleOwner.lifecycleScope)
                     1 -> {
+                        Toast.makeText(ctx, "Searching online for ${call.rawNumber}...", Toast.LENGTH_SHORT).show()
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val found = withContext(Dispatchers.IO) {
+                                LookupEngine(ctx, app.database, app.prefs).identifyFastAsync(call.rawNumber, true)
+                            }
+                            app.database.logScreenedCall(found, call.actionTaken)
+                            Toast.makeText(ctx, "Result: ${found.displayName} (${found.source.label})", Toast.LENGTH_LONG).show()
+                            reload()
+                        }
+                    }
+                    2 -> {
                         val cb = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cb.setPrimaryClip(ClipData.newPlainText("Phone", call.rawNumber))
                         Toast.makeText(ctx, "Copied ${call.rawNumber}", Toast.LENGTH_SHORT).show()
                     }
-                    2 -> showSaveNameDialog(call)
-                    3 -> {
+                    3 -> showSaveNameDialog(call)
+                    4 -> {
                         val norm = IndianNumberIntel.normalizeNumber(call.rawNumber).ifEmpty { call.rawNumber }
                         app.database.upsertBlockRule(norm, "Spam (${call.displayName})", false, BlockedRule.ACTION_REJECT, true)
                         app.database.upsertDirectoryEntry(call.rawNumber, call.displayName, "Spam", true, "Flagged from call log")
                         Toast.makeText(ctx, "Blocked ${call.rawNumber}", Toast.LENGTH_SHORT).show()
                         reload()
                     }
-                    4 -> {
+                    5 -> {
                         app.database.deleteBlockRuleByPattern(call.rawNumber)
                         app.database.upsertDirectoryEntry(call.rawNumber, call.displayName, "Verified Safe", false, "Marked safe")
                         Toast.makeText(ctx, "Marked safe", Toast.LENGTH_SHORT).show()
                         reload()
                     }
-                    5 -> {
-                        val q = Uri.encode("${call.rawNumber} spam caller")
+                    6 -> {
+                        val q = Uri.encode("${call.rawNumber} caller name India")
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$q")))
                     }
                 }

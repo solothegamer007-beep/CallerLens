@@ -4,56 +4,61 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_primary"
-    android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="16dp">
+    android:orientation="vertical">
 
+    <!-- Curvy Cyan Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_header_cyan"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="18dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Screened Calls &amp; Lookup"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp"
+            android:text="Recent Calls"
+            android:textColor="@color/white"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSyncCallLog"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_pill_neutral"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="6dp"
+            android:layout_height="44dp"
             android:text="Import Log"
-            android:textColor="@color/accent_cyan"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textAllCaps="false"
+            android:textColor="@color/accent_cyan_dark"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/white"
+            app:cornerRadius="22dp" />
     </LinearLayout>
 
     <EditText
         android:id="@+id/recentsSearchInput"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="52dp"
+        android:layout_marginHorizontal="16dp"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_pill_neutral"
-        android:hint="Search number, name or circle..."
+        android:hint="Search name, number, or city..."
         android:imeOptions="actionSearch"
         android:inputType="text"
-        android:paddingHorizontal="14dp"
+        android:paddingHorizontal="18dp"
         android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_muted"
-        android:textSize="13sp" />
+        android:textColorHint="#6B9AA8"
+        android:textSize="15sp" />
 
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="14dp"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
@@ -69,28 +74,40 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="All" />
+                android:text="All"
+                android:textSize="14sp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipOutgoing"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Dialed"
+                android:textSize="14sp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipSpam"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Spam / Caution" />
+                android:text="Spam"
+                android:textSize="14sp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipBlocked"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Blocked" />
+                android:text="Blocked"
+                android:textSize="14sp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipUnknown"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Unknown" />
+                android:text="Unknown"
+                android:textSize="14sp" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
@@ -100,17 +117,19 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="48dp"
         android:gravity="center"
-        android:text="No screened calls yet.\nTap 'Import Log' to scan recent phone calls or wait for an incoming call."
+        android:paddingHorizontal="24dp"
+        android:text="No calls yet.\nDial a number or tap 'Import Log' above."
         android:textColor="@color/text_secondary"
-        android:textSize="13sp"
+        android:textSize="16sp"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recentsRecycler"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
         android:clipToPadding="false"
+        android:paddingHorizontal="14dp"
         android:paddingBottom="16dp" />
 </LinearLayout>

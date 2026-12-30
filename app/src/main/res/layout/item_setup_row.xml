@@ -20,8 +20,8 @@
 
             <View
                 android:id="@+id/setupDot"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:background="@color/accent_amber" />
 
             <LinearLayout
@@ -37,7 +37,7 @@
                     android:layout_height="wrap_content"
                     android:text="Permission Title"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -47,20 +47,23 @@
                     android:layout_marginTop="2dp"
                     android:text="Short description"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/setupActionBtn"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:minWidth="74dp"
-                android:paddingHorizontal="12dp"
+                android:layout_height="40dp"
+                android:minWidth="80dp"
+                android:paddingHorizontal="14dp"
                 android:text="Enable"
                 android:textAllCaps="false"
-                android:textSize="11sp"
-                app:cornerRadius="10dp" />
+                android:textColor="@color/accent_cyan_dark"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/accent_cyan_soft"
+                app:cornerRadius="20dp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>

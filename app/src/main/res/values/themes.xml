@@ -1,25 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CallerLens" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/accent_blue</item>
+    <style name="Theme.CallerLens" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/accent_cyan</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/accent_cyan</item>
+        <item name="colorSecondary">@color/accent_cyan_bright</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/accent_cyan_soft</item>
+        <item name="colorOnPrimaryContainer">@color/text_primary</item>
         <item name="android:windowBackground">@color/bg_primary</item>
         <item name="android:colorBackground">@color/bg_primary</item>
         <item name="colorSurface">@color/bg_surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorSurfaceContainer">@color/bg_surface</item>
         <item name="colorSurfaceContainerHigh">@color/bg_surface_elevated</item>
-        <item name="android:statusBarColor">@color/bg_primary</item>
+        <item name="android:statusBarColor">@color/accent_cyan</item>
         <item name="android:navigationBarColor">@color/bg_surface</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="Widget.CallerLens.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">@color/bg_surface</item>
-        <item name="cardCornerRadius">18dp</item>
-        <item name="cardElevation">0dp</item>
-        <item name="strokeWidth">1dp</item>
+        <item name="cardCornerRadius">26dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="strokeWidth">1.5dp</item>
         <item name="strokeColor">@color/bg_stroke</item>
+    </style>
+
+    <style name="Widget.CallerLens.DialKey" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">70dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">6dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="backgroundTint">@color/bg_surface</item>
+        <item name="strokeColor">@color/bg_stroke</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="cornerRadius">36dp</item>
+        <item name="rippleColor">@color/accent_cyan_soft</item>
+        <item name="elevation">1dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
     </style>
 </resources>

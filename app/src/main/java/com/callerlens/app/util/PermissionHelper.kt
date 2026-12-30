@@ -49,6 +49,9 @@ object PermissionHelper {
     fun hasPhoneStatePermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
 
+    fun hasCallPhonePermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+
     fun hasNotificationPermission(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -57,6 +60,7 @@ object PermissionHelper {
     fun requiredRuntimePermissions(): Array<String> {
         val list = mutableListOf(
             Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_CALL_LOG,
             Manifest.permission.READ_CONTACTS
         )
@@ -82,7 +86,6 @@ object PermissionHelper {
     }
 
     fun openRealmeAutoStartSettings(context: Context) {
-        // Realme UI / ColorOS / Oplus autostart & background activity intents
         val candidates = listOf(
             ComponentName("com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"),
             ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
@@ -113,7 +116,7 @@ object PermissionHelper {
         val checks = listOf(
             isCallScreeningRoleHeld(context),
             canDrawOverlays(context),
-            hasPhoneStatePermission(context),
+            hasPhoneStatePermission(context) && hasCallPhonePermission(context),
             hasContactsPermission(context),
             hasNotificationPermission(context),
             isIgnoringBatteryOptimizations(context)

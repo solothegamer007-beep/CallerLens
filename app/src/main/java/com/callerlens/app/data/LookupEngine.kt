@@ -10,6 +10,10 @@ import com.callerlens.app.model.ApiConfig
 import com.callerlens.app.model.CallerInfo
 import com.callerlens.app.model.CallerSource
 import com.callerlens.app.model.SpamLevel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -24,16 +28,18 @@ class LookupEngine(
     private val prefs: PrefsManager
 ) {
 
-    fun identify(rawNumber: String, allowNetwork: Boolean = true): CallerInfo {
+    /**
+     * Ultra-fast local lookup (< 5ms): Synced Contacts -> Live Contacts -> Local Directory -> Rules -> Cache -> Indian Telecom Intel.
+     */
+    fun identifyLocal(rawNumber: String): CallerInfo {
         val intel = IndianNumberIntel.analyze(rawNumber)
         val norm = intel.normalizedNumber
 
-        // 1. Hidden / Private caller
         if (intel.digitsOnly.isEmpty()) {
             return CallerInfo(
                 rawNumber = "Hidden Number",
                 normalizedNumber = "",
-                displayName = "Private / Withheld Number",
+                displayName = "Private / Hidden Number",
                 category = "Hidden Caller ID",
                 carrier = "Unknown",
                 location = "Withheld",
@@ -46,11 +52,30 @@ class LookupEngine(
             )
         }
 
-        // 2. Check explicit block rules first
         val matchedRule = db.matchBlockRule(rawNumber)
         val ruleBlocks = matchedRule != null && prefs.autoBlockSpamRules
 
-        // 3. Check saved phone Contacts (fast, private, highest trust)
+        // 1. Synced Contacts SQLite cache (instant)
+        val synced = db.findSyncedContact(rawNumber)
+        if (synced != null) {
+            return CallerInfo(
+                rawNumber = rawNumber,
+                normalizedNumber = norm,
+                displayName = synced.name,
+                category = if (ruleBlocks) "Blocked Contact" else synced.label,
+                carrier = intel.carrier,
+                location = intel.location,
+                source = CallerSource.CONTACTS,
+                spamLevel = if (ruleBlocks) SpamLevel.BLOCKED else SpamLevel.SAFE,
+                spamScore = if (ruleBlocks) 100 else 0,
+                spamReason = matchedRule?.label ?: "",
+                shouldBlock = ruleBlocks,
+                isContact = true,
+                isBlocked = ruleBlocks
+            )
+        }
+
+        // 2. Live Android ContactsContract fallback (in case contact was just saved)
         val contactName = lookupContactName(rawNumber)
         if (contactName != null) {
             return CallerInfo(
@@ -70,7 +95,7 @@ class LookupEngine(
             )
         }
 
-        // 4. Check Local Custom Directory
+        // 3. Local Custom Directory
         val dirEntry = db.findDirectoryEntry(rawNumber)
         if (dirEntry != null) {
             val spamLevel = when {
@@ -101,7 +126,7 @@ class LookupEngine(
             )
         }
 
-        // 5. Block rule hit on unknown number
+        // 4. Explicit Block Rule hit
         if (ruleBlocks && matchedRule != null) {
             return CallerInfo(
                 rawNumber = rawNumber,
@@ -119,10 +144,9 @@ class LookupEngine(
             )
         }
 
-        // 6. Auto-block TRAI 140 telemarketers if toggled on
         val block140 = intel.isTelemarketer140 && prefs.autoBlock140
 
-        // 7. Check cached external API response
+        // 5. Previously cached online search/API result
         val cached = db.getCachedApiResult(norm)
         if (cached != null) {
             val blocked = block140 || (prefs.silenceHighRisk && cached.spamScore >= 75)
@@ -135,23 +159,7 @@ class LookupEngine(
             )
         }
 
-        // 8. Query configured custom external Caller ID API (if enabled)
-        val apiConfig = prefs.getApiConfig()
-        if (allowNetwork && apiConfig.enabled && apiConfig.endpointUrl.isNotBlank()) {
-            val apiResult = queryCustomApi(rawNumber, norm, intel.digitsOnly, apiConfig)
-            if (apiResult != null) {
-                val merged = apiResult.copy(
-                    carrier = apiResult.carrier.ifEmpty { intel.carrier },
-                    location = apiResult.location.ifEmpty { intel.location },
-                    shouldBlock = block140 || (prefs.silenceHighRisk && apiResult.spamScore >= 75),
-                    isBlocked = block140
-                )
-                db.cacheApiResult(merged)
-                return merged
-            }
-        }
-
-        // 9. Offline Indian telecom intelligence fallback
+        // 6. Offline Indian Telecom Intelligence fallback
         val shouldSilence = block140 || (prefs.silenceHighRisk && intel.spamScore >= 75)
         return CallerInfo(
             rawNumber = rawNumber,
@@ -167,6 +175,167 @@ class LookupEngine(
             shouldBlock = shouldSilence,
             isBlocked = block140
         )
+    }
+
+    /**
+     * Synchronous full lookup: runs local first, then fast parallel background internet search if unknown.
+     */
+    suspend fun identifyFastAsync(rawNumber: String, allowNetwork: Boolean = true): CallerInfo =
+        withContext(Dispatchers.IO) {
+            val local = identifyLocal(rawNumber)
+            if (!allowNetwork || !needsOnlineSearch(local)) return@withContext local
+            val online = searchOnlineParallel(rawNumber, local)
+            online ?: local
+        }
+
+    /**
+     * Blocking convenience wrapper for legacy callers.
+     */
+    fun identify(rawNumber: String, allowNetwork: Boolean = true): CallerInfo {
+        val local = identifyLocal(rawNumber)
+        if (!allowNetwork || !needsOnlineSearch(local)) return local
+        val apiConfig = prefs.getApiConfig()
+        val intel = IndianNumberIntel.analyze(rawNumber)
+        if (apiConfig.enabled && apiConfig.endpointUrl.isNotBlank()) {
+            queryCustomApi(rawNumber, intel.normalizedNumber, intel.digitsOnly, apiConfig)?.let { res ->
+                val merged = mergeOnline(local, res)
+                db.cacheApiResult(merged)
+                return merged
+            }
+        }
+        if (prefs.internetSearchEnabled && intel.digitsOnly.length >= 8) {
+            queryPublicWebLookup(rawNumber, intel)?.let { res ->
+                val merged = mergeOnline(local, res)
+                db.cacheApiResult(merged)
+                return merged
+            }
+        }
+        return local
+    }
+
+    fun needsOnlineSearch(info: CallerInfo): Boolean {
+        return !info.isContact &&
+            !info.isBlocked &&
+            info.source == CallerSource.INDIA_INTEL &&
+            info.normalizedNumber.isNotEmpty()
+    }
+
+    /**
+     * Races configured Custom API and public web lookup in parallel so whichever finds a real name first wins fast.
+     */
+    suspend fun searchOnlineParallel(rawNumber: String, fallback: CallerInfo): CallerInfo? = coroutineScope {
+        val intel = IndianNumberIntel.analyze(rawNumber)
+        val apiConfig = prefs.getApiConfig()
+        val useApi = apiConfig.enabled && apiConfig.endpointUrl.isNotBlank()
+        val useWeb = prefs.internetSearchEnabled && intel.digitsOnly.length >= 8
+
+        if (!useApi && !useWeb) return@coroutineScope null
+
+        val apiTask = if (useApi) async(Dispatchers.IO) {
+            queryCustomApi(rawNumber, intel.normalizedNumber, intel.digitsOnly, apiConfig)
+        } else null
+
+        val webTask = if (useWeb) async(Dispatchers.IO) {
+            queryPublicWebLookup(rawNumber, intel)
+        } else null
+
+        // Prefer Custom API if it responds with a valid name; otherwise use web result
+        val apiResult = apiTask?.await()
+        if (apiResult != null) {
+            val merged = mergeOnline(fallback, apiResult)
+            db.cacheApiResult(merged)
+            return@coroutineScope merged
+        }
+
+        val webResult = webTask?.await()
+        if (webResult != null) {
+            val merged = mergeOnline(fallback, webResult)
+            db.cacheApiResult(merged)
+            return@coroutineScope merged
+        }
+
+        null
+    }
+
+    private fun mergeOnline(fallback: CallerInfo, online: CallerInfo): CallerInfo {
+        return online.copy(
+            rawNumber = fallback.rawNumber,
+            normalizedNumber = fallback.normalizedNumber,
+            carrier = online.carrier.ifEmpty { fallback.carrier },
+            location = online.location.ifEmpty { fallback.location },
+            shouldBlock = fallback.isBlocked || (prefs.silenceHighRisk && online.spamScore >= 75),
+            isBlocked = fallback.isBlocked
+        )
+    }
+
+    /**
+     * Best-effort fast public lookup for business/listed numbers using DuckDuckGo Instant Answer JSON API.
+     * Respects bot protection: fails silently on any error, empty result, or challenge.
+     */
+    private fun queryPublicWebLookup(rawNumber: String, intel: NumberIntel): CallerInfo? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val queryNum = if (intel.isIndianNumber) intel.digitsOnly.takeLast(10) else intel.normalizedNumber
+            val q = URLEncoder.encode("$queryNum phone number India", "UTF-8")
+            val url = URL("https://api.duckduckgo.com/?q=$q&format=json&no_html=1&skip_disambig=1")
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 2200
+                readTimeout = 2200
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "CallerLens/2.0 (Android)")
+            }
+            if (conn.responseCode !in 200..299) return null
+            val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
+            if (body.isBlank()) return null
+
+            val json = JSONObject(body)
+            val heading = json.optString("Heading").trim()
+            val abstractText = json.optString("AbstractText").trim()
+            val relatedTitle = json.optJSONArray("RelatedTopics")?.let { arr ->
+                if (arr.length() > 0) arr.optJSONObject(0)?.optString("Text")?.take(80)?.trim().orEmpty() else ""
+            }.orEmpty()
+
+            val candidate = when {
+                isUsefulCallerName(heading, queryNum) -> heading
+                abstractText.isNotEmpty() -> {
+                    val snippet = abstractText.substringBefore(".").substringBefore("—").trim()
+                    if (isUsefulCallerName(snippet, queryNum) && snippet.length <= 48) snippet else ""
+                }
+                else -> ""
+            }
+
+            if (candidate.isEmpty()) return null
+
+            val spamFlag = (abstractText + " " + relatedTitle).lowercase().let { t ->
+                t.contains("spam") || t.contains("scam") || t.contains("fraud") || t.contains("telemarket")
+            }
+
+            CallerInfo(
+                rawNumber = rawNumber,
+                normalizedNumber = intel.normalizedNumber,
+                displayName = candidate,
+                category = if (spamFlag) "Reported Spam" else "Public Listing",
+                carrier = intel.carrier,
+                location = intel.location,
+                source = CallerSource.INTERNET_SEARCH,
+                spamLevel = if (spamFlag) SpamLevel.HIGH else SpamLevel.NORMAL,
+                spamScore = if (spamFlag) 80 else 15,
+                spamReason = if (spamFlag) "Online reports flag this number as spam/scam" else ""
+            )
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun isUsefulCallerName(name: String, digits: String): Boolean {
+        if (name.length < 3 || name.length > 60) return false
+        val lower = name.lowercase()
+        if (lower.contains(digits)) return false
+        val junk = listOf("phone number", "reverse lookup", "area code", "caller id", "wikipedia", "duckduckgo", "truecaller")
+        return junk.none { lower.contains(it) }
     }
 
     fun lookupContactName(rawNumber: String): String? {
@@ -221,15 +390,13 @@ class LookupEngine(
                 connectTimeout = config.timeoutMs
                 readTimeout = config.timeoutMs
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "CallerLens-Android/1.0")
+                setRequestProperty("User-Agent", "CallerLens-Android/2.0")
                 if (config.apiKey.isNotBlank()) {
                     setRequestProperty(config.apiKeyHeader, "${config.apiKeyPrefix}${config.apiKey}")
                 }
             }
 
-            val code = conn.responseCode
-            if (code !in 200..299) return null
-
+            if (conn.responseCode !in 200..299) return null
             val body = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
             if (body.isBlank()) return null
 
@@ -281,9 +448,8 @@ class LookupEngine(
             val digits = IndianNumberIntel.digitsOnly(sampleNumber)
             val info = queryCustomApi(sampleNumber, norm, digits, config)
             if (info != null) {
-                true to "OK • Found: ${info.displayName} | ${info.location} | ${info.carrier} (Spam score: ${info.spamScore})"
+                true to "OK • Found: ${info.displayName} | ${info.location} | ${info.carrier} (Spam: ${info.spamScore})"
             } else {
-                // Make lightweight diagnostic request
                 val encoded = URLEncoder.encode(norm, "UTF-8")
                 val u = if (config.endpointUrl.contains("{")) {
                     config.endpointUrl
@@ -298,8 +464,7 @@ class LookupEngine(
                         setRequestProperty(config.apiKeyHeader, "${config.apiKeyPrefix}${config.apiKey}")
                     }
                 }
-                val code = conn.responseCode
-                false to "HTTP $code — check URL, API key, or JSON field paths."
+                false to "HTTP ${conn.responseCode} — check URL, API key, or JSON field paths."
             }
         } catch (e: Exception) {
             false to "Error: ${e.message ?: "Connection failed"}"

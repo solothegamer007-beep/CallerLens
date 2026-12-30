@@ -14,15 +14,15 @@ class PrefsManager(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_OVERLAY_ENABLED, value).apply()
 
     var showForContacts: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_FOR_CONTACTS, false)
+        get() = prefs.getBoolean(KEY_SHOW_FOR_CONTACTS, true)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_FOR_CONTACTS, value).apply()
 
     var overlayDurationSec: Int
-        get() = prefs.getInt(KEY_OVERLAY_DURATION_SEC, 18)
+        get() = prefs.getInt(KEY_OVERLAY_DURATION_SEC, 20)
         set(value) = prefs.edit().putInt(KEY_OVERLAY_DURATION_SEC, value.coerceIn(5, 60)).apply()
 
     var overlayPosition: String
-        get() = prefs.getString(KEY_OVERLAY_POSITION, POS_CENTER) ?: POS_CENTER
+        get() = prefs.getString(KEY_OVERLAY_POSITION, POS_TOP) ?: POS_TOP
         set(value) = prefs.edit().putString(KEY_OVERLAY_POSITION, value).apply()
 
     var overlayOffsetY: Int
@@ -49,9 +49,17 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_FALLBACK_RECEIVER, true)
         set(value) = prefs.edit().putBoolean(KEY_FALLBACK_RECEIVER, value).apply()
 
-    var seedInitialized: Boolean
-        get() = prefs.getBoolean(KEY_SEED_INIT, false)
-        set(value) = prefs.edit().putBoolean(KEY_SEED_INIT, value).apply()
+    var internetSearchEnabled: Boolean
+        get() = prefs.getBoolean(KEY_INTERNET_SEARCH, true)
+        set(value) = prefs.edit().putBoolean(KEY_INTERNET_SEARCH, value).apply()
+
+    var directCallEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DIRECT_CALL, true)
+        set(value) = prefs.edit().putBoolean(KEY_DIRECT_CALL, value).apply()
+
+    var lastContactsSyncAt: Long
+        get() = prefs.getLong(KEY_LAST_CONTACTS_SYNC, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_CONTACTS_SYNC, value).apply()
 
     var lastOverlayShownNumber: String
         get() = prefs.getString(KEY_LAST_OVERLAY_NUM, "") ?: ""
@@ -72,7 +80,7 @@ class PrefsManager(context: Context) {
         carrierPath = prefs.getString(KEY_API_CARRIER_PATH, "carrier") ?: "carrier",
         locationPath = prefs.getString(KEY_API_LOCATION_PATH, "location") ?: "location",
         spamPath = prefs.getString(KEY_API_SPAM_PATH, "spam") ?: "spam",
-        timeoutMs = prefs.getInt(KEY_API_TIMEOUT, 3200)
+        timeoutMs = prefs.getInt(KEY_API_TIMEOUT, 2800)
     )
 
     fun saveApiConfig(config: ApiConfig) {
@@ -108,7 +116,9 @@ class PrefsManager(context: Context) {
         private const val KEY_SILENCE_HIGH_RISK = "silence_high_risk"
         private const val KEY_BLOCK_HIDDEN = "block_hidden"
         private const val KEY_FALLBACK_RECEIVER = "fallback_receiver"
-        private const val KEY_SEED_INIT = "seed_init"
+        private const val KEY_INTERNET_SEARCH = "internet_search_enabled"
+        private const val KEY_DIRECT_CALL = "direct_call_enabled"
+        private const val KEY_LAST_CONTACTS_SYNC = "last_contacts_sync"
         private const val KEY_LAST_OVERLAY_NUM = "last_overlay_num"
         private const val KEY_LAST_OVERLAY_TIME = "last_overlay_time"
 

@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
@@ -38,51 +39,55 @@ class CallerScreeningService : CallScreeningService() {
         val prefs = app.prefs
         val engine = LookupEngine(this, app.database, prefs)
 
+        // 1. Instant local lookup (< 5ms) so Telecom responds AND popup name appears immediately
+        val fastInfo = engine.identifyLocal(rawNumber)
+        val responseBuilder = CallResponse.Builder()
+        val actionTaken: String
+
+        when {
+            fastInfo.isBlocked && prefs.autoBlockSpamRules -> {
+                responseBuilder
+                    .setDisallowCall(true)
+                    .setRejectCall(true)
+                    .setSkipCallLog(false)
+                    .setSkipNotification(true)
+                actionTaken = "REJECTED"
+            }
+            fastInfo.shouldBlock && prefs.silenceHighRisk -> {
+                responseBuilder.setSilenceCall(true)
+                actionTaken = "SILENCED"
+            }
+            else -> actionTaken = "ALLOWED"
+        }
+
+        respondToCall(callDetails, responseBuilder.build())
+
         scope.launch {
-            val info = try {
-                engine.identify(rawNumber, allowNetwork = true)
-            } catch (_: Exception) {
-                engine.identify(rawNumber, allowNetwork = false)
-            }
+            app.database.logScreenedCall(fastInfo, actionTaken)
 
-            val responseBuilder = CallResponse.Builder()
-            val actionTaken: String
-
-            when {
-                info.isBlocked && prefs.autoBlockSpamRules -> {
-                    responseBuilder
-                        .setDisallowCall(true)
-                        .setRejectCall(true)
-                        .setSkipCallLog(false)
-                        .setSkipNotification(true)
-                    actionTaken = "REJECTED"
-                }
-                info.shouldBlock && prefs.silenceHighRisk -> {
-                    responseBuilder
-                        .setSilenceCall(true)
-                    actionTaken = "SILENCED"
-                }
-                else -> {
-                    actionTaken = "ALLOWED"
-                }
-            }
-
-            // Respond to Android telecom immediately within the 5s window
-            respondToCall(callDetails, responseBuilder.build())
-
-            // Persist screening history
-            app.database.logScreenedCall(info, actionTaken)
-
-            // Post notification + floating overlay
             if (actionTaken == "REJECTED" || actionTaken == "SILENCED") {
-                postBlockedNotification(this@CallerScreeningService, info, actionTaken)
-            } else {
-                postCallerIdNotification(this@CallerScreeningService, info)
-                val shouldShowOverlay = prefs.overlayEnabled && (!info.isContact || prefs.showForContacts)
-                if (shouldShowOverlay) {
-                    prefs.lastOverlayShownNumber = info.normalizedNumber.ifEmpty { info.rawNumber }
-                    prefs.lastOverlayShownAt = System.currentTimeMillis()
-                    OverlayService.show(this@CallerScreeningService, info)
+                postBlockedNotification(this@CallerScreeningService, fastInfo, actionTaken)
+                return@launch
+            }
+
+            // Immediately pop up heads-up notification & floating overlay card
+            postCallerIdNotification(this@CallerScreeningService, fastInfo, isOutgoing = false)
+            val shouldShowOverlay = prefs.overlayEnabled && (!fastInfo.isContact || prefs.showForContacts)
+            if (shouldShowOverlay) {
+                prefs.lastOverlayShownNumber = fastInfo.normalizedNumber.ifEmpty { fastInfo.rawNumber }
+                prefs.lastOverlayShownAt = System.currentTimeMillis()
+                OverlayService.show(this@CallerScreeningService, fastInfo)
+            }
+
+            // 2. If name is NOT saved locally, run fast parallel background internet search & update popup immediately!
+            if (engine.needsOnlineSearch(fastInfo)) {
+                val upgraded = engine.searchOnlineParallel(rawNumber, fastInfo)
+                if (upgraded != null) {
+                    app.database.logScreenedCall(upgraded, actionTaken)
+                    postCallerIdNotification(this@CallerScreeningService, upgraded, isOutgoing = false)
+                    if (shouldShowOverlay) {
+                        OverlayService.show(this@CallerScreeningService, upgraded)
+                    }
                 }
             }
         }
@@ -94,7 +99,7 @@ class CallerScreeningService : CallScreeningService() {
     }
 
     companion object {
-        fun postCallerIdNotification(context: Context, info: CallerInfo) {
+        fun postCallerIdNotification(context: Context, info: CallerInfo, isOutgoing: Boolean = false) {
             if (!canNotify(context)) return
 
             val openIntent = PendingIntent.getActivity(
@@ -124,18 +129,32 @@ class CallerScreeningService : CallScreeningService() {
             )
 
             val subtitle = listOfNotNull(
-                info.category.takeIf { it.isNotBlank() },
+                info.rawNumber.takeIf { it.isNotBlank() },
                 info.location.takeIf { it.isNotBlank() },
                 info.carrier.takeIf { it.isNotBlank() }
             ).joinToString(" • ")
 
-            val titlePrefix = if (info.spamLevel == SpamLevel.HIGH || info.spamLevel == SpamLevel.BLOCKED) "⚠ " else ""
+            val prefix = when {
+                info.spamLevel == SpamLevel.HIGH || info.spamLevel == SpamLevel.BLOCKED -> "SPAM • "
+                isOutgoing -> "Dialing: "
+                else -> ""
+            }
+
             val notification = NotificationCompat.Builder(context, CallerLensApp.CHANNEL_CALLER_ID)
                 .setSmallIcon(R.drawable.ic_shield_phone)
-                .setContentTitle("$titlePrefix${info.displayName}")
-                .setContentText("${info.rawNumber} • ${info.spamLevel.label}")
-                .setStyle(NotificationCompat.BigTextStyle().bigText("${info.rawNumber}\n$subtitle\nSource: ${info.source.label}"))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setColor(Color.parseColor("#0891B2"))
+                .setColorized(true)
+                .setContentTitle("$prefix${info.displayName}")
+                .setContentText(subtitle)
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .setBigContentTitle("$prefix${info.displayName}")
+                        .bigText("$subtitle\n${info.category} • ${info.source.label}")
+                )
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setTimeoutAfter(25_000L)
                 .setAutoCancel(true)
                 .setContentIntent(openIntent)
                 .addAction(0, "Block", blockIntent)
@@ -160,6 +179,7 @@ class CallerScreeningService : CallScreeningService() {
             val verb = if (actionTaken == "REJECTED") "Blocked" else "Silenced"
             val notification = NotificationCompat.Builder(context, CallerLensApp.CHANNEL_BLOCKED)
                 .setSmallIcon(R.drawable.ic_shield_phone)
+                .setColor(Color.parseColor("#DC2626"))
                 .setContentTitle("$verb: ${info.displayName}")
                 .setContentText("${info.rawNumber} • ${info.spamReason.ifEmpty { info.category }}")
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)

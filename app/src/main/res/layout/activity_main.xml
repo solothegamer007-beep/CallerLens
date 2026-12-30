@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_primary"
     android:orientation="vertical">
+
+    <!-- Dedicated themed status bar backdrop so white clock/signal/battery icons are always crisp -->
+    <View
+        android:id="@+id/statusBarBg"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="@color/accent_cyan" />
 
     <FrameLayout
         android:id="@+id/fragmentContainer"
@@ -19,25 +25,121 @@
         android:layout_height="1dp"
         android:background="@color/bg_stroke" />
 
+    <!-- Custom centered 4-icon navigation bar: zero Material 3 clipping, crisp in both 3-button & swipe modes! -->
     <LinearLayout
         android:id="@+id/bottomNavContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg_surface"
+        android:background="@color/white"
         android:orientation="vertical">
 
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/bottomNav"
+        <LinearLayout
+            android:id="@+id/customBottomNav"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:background="@android:color/transparent"
-            app:elevation="0dp"
-            app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"
-            app:itemIconSize="26dp"
-            app:itemIconTint="@color/bottom_nav_tint"
-            app:itemPaddingBottom="0dp"
-            app:itemPaddingTop="0dp"
-            app:labelVisibilityMode="unlabeled"
-            app:menu="@menu/bottom_nav_menu" />
+            android:layout_height="64dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <FrameLayout
+                android:id="@+id/tabRecents"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="Calls"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless">
+
+                <View
+                    android:id="@+id/indRecents"
+                    android:layout_width="56dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center" />
+
+                <ImageView
+                    android:id="@+id/iconRecents"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Calls"
+                    android:src="@drawable/ic_nav_calls" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/tabDialer"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="Dialer"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless">
+
+                <View
+                    android:id="@+id/indDialer"
+                    android:layout_width="56dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center" />
+
+                <ImageView
+                    android:id="@+id/iconDialer"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Dialer"
+                    android:src="@drawable/ic_dialpad" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/tabContacts"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="Contacts"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless">
+
+                <View
+                    android:id="@+id/indContacts"
+                    android:layout_width="56dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center" />
+
+                <ImageView
+                    android:id="@+id/iconContacts"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Contacts"
+                    android:src="@drawable/ic_contacts" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/tabSettings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="Settings"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless">
+
+                <View
+                    android:id="@+id/indSettings"
+                    android:layout_width="56dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center" />
+
+                <ImageView
+                    android:id="@+id/iconSettings"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Settings"
+                    android:src="@drawable/ic_nav_settings" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

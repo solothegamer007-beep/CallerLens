@@ -4,8 +4,8 @@ A Truecaller-style Android Caller ID & Spam Shield app built in Kotlin + Materia
 
 ## Download APK
 
-- **[Download CallerLens-v1.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/releases/download/v1.0.0/CallerLens-v1.0.0.apk)**
-- **Releases Page:** [v1.0.0](https://github.com/solothegamer007-beep/CallerLens/releases/tag/v1.0.0)
+- **[Direct Download: CallerLens-v1.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/raw/main/releases/CallerLens-v1.0.0.apk)** (11 MB)
+- **File Page:** [releases/CallerLens-v1.0.0.apk](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v1.0.0.apk)
 - **SHA-256:** `edfd5e9dd2118a72a149274069d2f611b70de9159a69c097c3a96264b17595a9`
 
 ## Features

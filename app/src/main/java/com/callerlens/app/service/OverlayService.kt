@@ -128,7 +128,7 @@ class OverlayService : Service() {
         val btnDismiss = view.findViewById<TextView>(R.id.overlayBtnDismiss)
 
         val accentColor = if (info.spamLevel == SpamLevel.NORMAL) {
-            Color.parseColor("#0891B2")
+            com.callerlens.app.util.ThemeManager.current().primary
         } else {
             FormatUtil.spamBadgeColor(info.spamLevel)
         }

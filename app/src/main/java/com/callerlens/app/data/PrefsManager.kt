@@ -61,6 +61,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getLong(KEY_LAST_CONTACTS_SYNC, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_CONTACTS_SYNC, value).apply()
 
+    var selectedThemeId: String
+        get() = prefs.getString(KEY_THEME_ID, "cyan") ?: "cyan"
+        set(value) = prefs.edit().putString(KEY_THEME_ID, value).apply()
+
     var lastOverlayShownNumber: String
         get() = prefs.getString(KEY_LAST_OVERLAY_NUM, "") ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_OVERLAY_NUM, value).apply()
@@ -119,6 +123,7 @@ class PrefsManager(context: Context) {
         private const val KEY_INTERNET_SEARCH = "internet_search_enabled"
         private const val KEY_DIRECT_CALL = "direct_call_enabled"
         private const val KEY_LAST_CONTACTS_SYNC = "last_contacts_sync"
+        private const val KEY_THEME_ID = "selected_theme_id"
         private const val KEY_LAST_OVERLAY_NUM = "last_overlay_num"
         private const val KEY_LAST_OVERLAY_TIME = "last_overlay_time"
 

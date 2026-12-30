@@ -3,9 +3,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp">
+    android:layout_marginBottom="7dp">
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/callCard"
         style="@style/Widget.CallerLens.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -16,23 +17,23 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="12dp">
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
 
             <TextView
                 android:id="@+id/callAvatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="@dimen/contact_avatar_size"
+                android:layout_height="@dimen/contact_avatar_size"
                 android:gravity="center"
                 android:text="CL"
                 android:textColor="@color/white"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="11dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -44,22 +45,22 @@
                     android:maxLines="1"
                     android:text="Caller Name"
                     android:textColor="@color/text_primary"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/callNumber"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:text="+91 98765 43210"
                     android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -67,7 +68,7 @@
                         android:id="@+id/callBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingHorizontal="8dp"
+                        android:paddingHorizontal="7dp"
                         android:paddingVertical="2dp"
                         android:text="SAFE"
                         android:textSize="10sp"
@@ -78,9 +79,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="2m ago"
-                        android:textColor="@color/text_muted"
-                        android:textSize="12sp" />
+                        android:text="30 Dec • 10:02 AM"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <TextView
@@ -92,13 +94,13 @@
                     android:maxLines="1"
                     android:text="Karnataka, India • Airtel"
                     android:textColor="@color/text_muted"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/callQuickBtn"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="@dimen/quick_call_btn_size"
+                android:layout_height="@dimen/quick_call_btn_size"
                 android:layout_marginStart="6dp"
                 android:contentDescription="Call Back"
                 android:insetLeft="0dp"
@@ -106,11 +108,11 @@
                 android:insetRight="0dp"
                 android:insetBottom="0dp"
                 app:backgroundTint="@color/accent_green_bright"
-                app:cornerRadius="25dp"
+                app:cornerRadius="22dp"
                 app:icon="@drawable/ic_call_white"
                 app:iconGravity="textStart"
                 app:iconPadding="0dp"
-                app:iconSize="22dp"
+                app:iconSize="18dp"
                 app:iconTint="@color/white" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

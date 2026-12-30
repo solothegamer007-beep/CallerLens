@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.callerlens.app.CallerLensApp
 import com.callerlens.app.data.ContactsSyncManager
 import com.callerlens.app.databinding.FragmentContactsBinding
@@ -22,6 +23,7 @@ import com.callerlens.app.ui.adapters.ContactAdapter
 import com.callerlens.app.util.CallHelper
 import com.callerlens.app.util.FormatUtil
 import com.callerlens.app.util.PermissionHelper
+import com.callerlens.app.util.ThemeManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,6 +53,8 @@ class ContactsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        applyTheme()
+
         adapter = ContactAdapter(
             onCall = { contact ->
                 CallHelper.dialAndIdentify(requireContext(), contact.phoneNumber, viewLifecycleOwner.lifecycleScope)
@@ -59,6 +63,21 @@ class ContactsFragment : Fragment() {
         )
         binding.contactsRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.contactsRecycler.adapter = adapter
+
+        // Collapse search bar when scrolling down names so list is cleaner & roomier
+        binding.contactsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 16 && binding.contactsSearchInput.visibility == View.VISIBLE &&
+                    binding.contactsSearchInput.text.isNullOrEmpty()
+                ) {
+                    binding.contactsSearchInput.visibility = View.GONE
+                } else if (dy < -16 && binding.contactsSearchInput.visibility == View.GONE &&
+                    !recyclerView.canScrollVertically(-1)
+                ) {
+                    binding.contactsSearchInput.visibility = View.VISIBLE
+                }
+            }
+        })
 
         binding.btnSyncContacts.setOnClickListener {
             if (!PermissionHelper.hasContactsPermission(requireContext())) {
@@ -77,8 +96,21 @@ class ContactsFragment : Fragment() {
         })
     }
 
+    private fun applyTheme() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val theme = ThemeManager.current()
+        b.contactsRoot.setBackgroundColor(theme.bg)
+        b.contactsHeader.background = ThemeManager.headerDrawable(ctx, theme)
+        b.contactsSyncMeta.setTextColor(theme.onHeaderSub)
+        b.btnSyncContacts.setTextColor(theme.dark)
+        b.contactsSearchInput.background = ThemeManager.outlinedPillDrawable(ctx, theme, 20f)
+        b.contactsSearchInput.setTextColor(theme.textPrimary)
+    }
+
     override fun onResume() {
         super.onResume()
+        applyTheme()
         reloadContacts()
         val app = CallerLensApp.get()
         if (PermissionHelper.hasContactsPermission(requireContext()) && app.database.getSyncedContactsCount() == 0) {
@@ -88,7 +120,7 @@ class ContactsFragment : Fragment() {
 
     private fun syncContactsNow() {
         val ctx = context ?: return
-        binding.btnSyncContacts.text = "Syncing..."
+        binding.btnSyncContacts.text = "..."
         binding.btnSyncContacts.isEnabled = false
         val app = CallerLensApp.get()
 
@@ -97,7 +129,7 @@ class ContactsFragment : Fragment() {
                 ContactsSyncManager.sync(ctx, app.database, app.prefs)
             }
             if (_binding == null) return@launch
-            binding.btnSyncContacts.text = "Sync Now"
+            binding.btnSyncContacts.text = "Sync"
             binding.btnSyncContacts.isEnabled = true
             Toast.makeText(ctx, "Synced $count contacts", Toast.LENGTH_SHORT).show()
             reloadContacts()
@@ -115,9 +147,9 @@ class ContactsFragment : Fragment() {
         val total = app.database.getSyncedContactsCount()
         val lastSync = app.prefs.lastContactsSyncAt
         b.contactsSyncMeta.text = when {
-            total > 0 && lastSync > 0L -> "$total contacts synced • ${FormatUtil.formatRelativeTime(lastSync)}"
-            total > 0 -> "$total contacts ready"
-            else -> "Tap Sync Now to load phone contacts"
+            total > 0 && lastSync > 0L -> "$total synced • ${FormatUtil.formatRelativeTime(lastSync)}"
+            total > 0 -> "$total contacts"
+            else -> "Tap Sync to load contacts"
         }
     }
 

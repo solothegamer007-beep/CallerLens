@@ -1,5 +1,6 @@
 package com.callerlens.app.ui
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -10,6 +11,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.callerlens.app.CallerLensApp
 import com.callerlens.app.R
 import com.callerlens.app.data.LookupEngine
@@ -22,6 +24,7 @@ import com.callerlens.app.ui.adapters.ContactAdapter
 import com.callerlens.app.util.CallHelper
 import com.callerlens.app.util.FormatUtil
 import com.callerlens.app.util.PermissionHelper
+import com.callerlens.app.util.ThemeManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,6 +38,7 @@ class DialerFragment : Fragment() {
     private val dialed = StringBuilder()
     private lateinit var suggestionAdapter: ContactAdapter
     private var lookupJob: Job? = null
+    private var keypadHidden = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentDialerBinding.inflate(inflater, container, false)
@@ -44,6 +48,9 @@ class DialerFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        applyTheme()
+        applyAdaptiveKeySizes()
+
         suggestionAdapter = ContactAdapter(
             onCall = { contact ->
                 CallHelper.dialAndIdentify(requireContext(), contact.phoneNumber, viewLifecycleOwner.lifecycleScope)
@@ -51,13 +58,28 @@ class DialerFragment : Fragment() {
             onSelect = { contact ->
                 dialed.clear()
                 dialed.append(contact.phoneNumber)
+                setKeypadVisible(true)
                 onNumberChanged(triggerOnline = false)
             }
         )
         binding.dialerSuggestionsRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.dialerSuggestionsRecycler.adapter = suggestionAdapter
 
-        // Keypad digit buttons
+        // Hide number display & keypad when scrolling down through contact names!
+        binding.dialerSuggestionsRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 14 && !keypadHidden) {
+                    setKeypadVisible(false)
+                } else if (dy < -18 && keypadHidden && !recyclerView.canScrollVertically(-1)) {
+                    setKeypadVisible(true)
+                }
+            }
+        })
+
+        binding.fabShowKeypad.setOnClickListener {
+            setKeypadVisible(true)
+        }
+
         val keys = listOf(
             binding.key0 to "0",
             binding.key1 to "1",
@@ -80,7 +102,6 @@ class DialerFragment : Fragment() {
                 }
             }
         }
-        // Long press 0 inserts '+'
         binding.key0.setOnLongClickListener {
             if (dialed.isEmpty()) {
                 dialed.append("+")
@@ -104,17 +125,15 @@ class DialerFragment : Fragment() {
         binding.btnDialCall.setOnClickListener {
             val number = dialed.toString().trim()
             if (number.isEmpty()) {
-                // Redial last called/screened number if empty
                 val last = CallerLensApp.get().database.getScreenedCalls("ALL", "", 1).firstOrNull()
                 if (last != null) {
                     dialed.append(last.rawNumber)
                     onNumberChanged(triggerOnline = false)
                 } else {
-                    Toast.makeText(requireContext(), "Enter a phone number first", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Enter a number first", Toast.LENGTH_SHORT).show()
                 }
                 return@setOnClickListener
             }
-            // Show instant caller name card AND place call + fast background search!
             runLookup(number, forceOnline = true)
             CallHelper.dialAndIdentify(requireContext(), number, viewLifecycleOwner.lifecycleScope)
         }
@@ -122,7 +141,7 @@ class DialerFragment : Fragment() {
         binding.btnFindName.setOnClickListener {
             val number = dialed.toString().trim()
             if (number.isEmpty()) {
-                Toast.makeText(requireContext(), "Type a number to find its name", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Enter a number to search", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             runLookup(number, forceOnline = true)
@@ -153,8 +172,92 @@ class DialerFragment : Fragment() {
         }
     }
 
+    private fun setKeypadVisible(visible: Boolean) {
+        val b = _binding ?: return
+        keypadHidden = !visible
+        if (visible) {
+            b.fabShowKeypad.visibility = View.GONE
+            b.dialerInputContainer.visibility = View.VISIBLE
+            b.dialerInputContainer.alpha = 0f
+            b.dialerInputContainer.translationY = 40f
+            b.dialerInputContainer.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(180)
+                .start()
+        } else {
+            b.dialerInputContainer.animate()
+                .alpha(0f)
+                .translationY(40f)
+                .setDuration(160)
+                .withEndAction {
+                    _binding?.let {
+                        if (keypadHidden) {
+                            it.dialerInputContainer.visibility = View.GONE
+                            it.fabShowKeypad.visibility = View.VISIBLE
+                        }
+                    }
+                }
+                .start()
+        }
+    }
+
+    private fun applyAdaptiveKeySizes() {
+        val dm = resources.displayMetrics
+        val heightDp = dm.heightPixels / dm.density
+        // Scale keypad button height gently so nothing ever clips on small or split-screen windows
+        val keyHeightDp = when {
+            heightDp < 620 -> 42
+            heightDp < 700 -> 48
+            heightDp < 800 -> 52
+            else -> 56
+        }
+        val px = (keyHeightDp * dm.density).toInt()
+        val keyButtons = listOf(
+            binding.key0, binding.key1, binding.key2, binding.key3,
+            binding.key4, binding.key5, binding.key6, binding.key7,
+            binding.key8, binding.key9, binding.keyStar, binding.keyHash
+        )
+        keyButtons.forEach { btn ->
+            btn.layoutParams = btn.layoutParams.apply { height = px }
+        }
+    }
+
+    private fun applyTheme() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val theme = ThemeManager.current()
+
+        b.dialerRoot.setBackgroundColor(theme.bg)
+        b.dialerHeader.background = ThemeManager.headerDrawable(ctx, theme)
+        b.dialerStatusText.setTextColor(theme.onHeaderSub)
+        b.dialerSetupPill.background = ThemeManager.outlinedPillDrawable(ctx, theme)
+        b.dialerSetupPill.setTextColor(theme.dark)
+
+        ThemeManager.styleCard(b.dialerMatchCard, theme)
+        ThemeManager.styleCard(b.dialerDisplayCard, theme)
+        b.dialerNumberDisplay.setTextColor(theme.textPrimary)
+        b.btnBackspace.setColorFilter(theme.textPrimary)
+
+        val keyButtons = listOf(
+            b.key0, b.key1, b.key2, b.key3,
+            b.key4, b.key5, b.key6, b.key7,
+            b.key8, b.key9, b.keyStar, b.keyHash
+        )
+        keyButtons.forEach { btn ->
+            btn.setTextColor(theme.textPrimary)
+            btn.strokeColor = ColorStateList.valueOf(theme.stroke)
+            btn.rippleColor = ColorStateList.valueOf(theme.soft)
+        }
+
+        ThemeManager.styleTonalButton(b.btnFindName, theme)
+        ThemeManager.styleTonalButton(b.btnQuickTest, theme)
+        b.fabShowKeypad.backgroundTintList = ColorStateList.valueOf(theme.primary)
+    }
+
     override fun onResume() {
         super.onResume()
+        applyTheme()
         refreshStatusHeader()
         onNumberChanged(triggerOnline = false)
     }
@@ -162,16 +265,17 @@ class DialerFragment : Fragment() {
     private fun refreshStatusHeader() {
         val ctx = context ?: return
         val b = _binding ?: return
+        val theme = ThemeManager.current()
         val (done, total) = PermissionHelper.countReadiness(ctx)
         val contacts = CallerLensApp.get().database.getSyncedContactsCount()
         b.dialerStatusText.text = if (done == total) {
-            "Ready • $contacts contacts synced"
+            "Ready • $contacts contacts"
         } else {
-            "$done/$total permissions ready • Tap Setup"
+            "$done/$total ready • Tap Setup"
         }
         b.dialerSetupPill.text = if (done == total) "All OK" else "Setup"
         b.dialerSetupPill.setTextColor(
-            Color.parseColor(if (done == total) "#047857" else "#0E7490")
+            if (done == total) Color.parseColor("#047857") else theme.dark
         )
     }
 
@@ -180,8 +284,7 @@ class DialerFragment : Fragment() {
         val num = dialed.toString()
         b.dialerNumberDisplay.text = num
 
-        // Update live contact suggestions immediately from SQLite
-        val matches = CallerLensApp.get().database.searchSyncedContacts(num, limit = 15)
+        val matches = CallerLensApp.get().database.searchSyncedContacts(num, limit = 40)
         suggestionAdapter.submit(matches)
 
         if (num.length >= 3) {
@@ -203,7 +306,7 @@ class DialerFragment : Fragment() {
             showMatchCard(local, searching = forceOnline && engine.needsOnlineSearch(local))
 
             if (forceOnline && engine.needsOnlineSearch(local)) {
-                delay(180)
+                delay(160)
                 val upgraded = withContext(Dispatchers.IO) { engine.searchOnlineParallel(rawNumber, local) }
                 if (_binding != null && dialed.toString() == rawNumber) {
                     showMatchCard(upgraded ?: local, searching = false)
@@ -214,13 +317,10 @@ class DialerFragment : Fragment() {
 
     private fun showMatchCard(info: CallerInfo, searching: Boolean) {
         val b = _binding ?: return
+        val theme = ThemeManager.current()
         b.dialerMatchCard.visibility = View.VISIBLE
 
-        val accent = if (info.spamLevel == SpamLevel.NORMAL) {
-            Color.parseColor("#0891B2")
-        } else {
-            FormatUtil.spamBadgeColor(info.spamLevel)
-        }
+        val accent = if (info.spamLevel == SpamLevel.NORMAL) theme.primary else FormatUtil.spamBadgeColor(info.spamLevel)
         val bg = FormatUtil.spamBadgeBgColor(info.spamLevel)
 
         b.dialerMatchAvatar.text = FormatUtil.initials(info.displayName, info.rawNumber)
@@ -239,7 +339,7 @@ class DialerFragment : Fragment() {
             info.location.takeIf { it.isNotBlank() },
             info.carrier.takeIf { it.isNotBlank() }
         )
-        b.dialerMatchMeta.text = if (searching) "Searching internet & database fast..." else metaParts.joinToString(" • ")
+        b.dialerMatchMeta.text = if (searching) "Searching internet & database..." else metaParts.joinToString(" • ")
 
         b.dialerMatchBadge.text = when (info.spamLevel) {
             SpamLevel.HIGH, SpamLevel.BLOCKED -> "SPAM"
@@ -250,7 +350,7 @@ class DialerFragment : Fragment() {
         b.dialerMatchBadge.setTextColor(accent)
         b.dialerMatchBadge.background = GradientDrawable().apply {
             setColor(bg)
-            cornerRadius = 10f * b.root.resources.displayMetrics.density
+            cornerRadius = 8f * b.root.resources.displayMetrics.density
         }
     }
 

@@ -1,12 +1,16 @@
 package com.callerlens.app.ui
 
 import android.app.Activity
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -25,6 +29,7 @@ import com.callerlens.app.model.CallerSource
 import com.callerlens.app.model.SpamLevel
 import com.callerlens.app.service.OverlayService
 import com.callerlens.app.util.PermissionHelper
+import com.callerlens.app.util.ThemeManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,7 +93,6 @@ class SettingsFragment : Fragment() {
             (activity as? MainActivity)?.openDirectoryScreen()
         }
 
-        // Load toggles
         binding.swOverlayEnabled.isChecked = prefs.overlayEnabled
         binding.swShowForContacts.isChecked = prefs.showForContacts
         binding.swDirectCall.isChecked = prefs.directCallEnabled
@@ -138,7 +142,6 @@ class SettingsFragment : Fragment() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        // Custom API config
         val api = prefs.getApiConfig()
         binding.swApiEnabled.isChecked = api.enabled
         binding.etApiUrl.setText(api.endpointUrl)
@@ -199,21 +202,127 @@ class SettingsFragment : Fragment() {
             db.clearCache()
             Toast.makeText(requireContext(), "Cleared call history & cache", Toast.LENGTH_SHORT).show()
         }
+
+        buildThemePicker()
+        applyTheme()
     }
 
     override fun onResume() {
         super.onResume()
+        applyTheme()
         buildChecklist()
+    }
+
+    private fun buildThemePicker() {
+        val ctx = context ?: return
+        val b = _binding ?: return
+        val container = b.themePickerContainer
+        container.removeAllViews()
+
+        val activeId = CallerLensApp.get().prefs.selectedThemeId
+        val density = resources.displayMetrics.density
+        val rows = ThemeManager.themes.chunked(5)
+
+        for (rowThemes in rows) {
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * density).toInt() }
+            }
+
+            for (t in rowThemes) {
+                val isSelected = t.id == activeId
+                val item = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = (3 * density).toInt()
+                        marginEnd = (3 * density).toInt()
+                    }
+                    setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
+                }
+
+                val dot = TextView(ctx).apply {
+                    val size = (38 * density).toInt()
+                    layoutParams = LinearLayout.LayoutParams(size, size)
+                    gravity = Gravity.CENTER
+                    text = if (isSelected) "✓" else ""
+                    setTextColor(Color.WHITE)
+                    textSize = 16f
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(t.primary)
+                        if (isSelected) {
+                            setStroke((3 * density).toInt(), Color.parseColor("#0F172A"))
+                        }
+                    }
+                }
+
+                val label = TextView(ctx).apply {
+                    text = t.name.substringBefore(" ")
+                    textSize = 10.5f
+                    maxLines = 1
+                    gravity = Gravity.CENTER
+                    setTextColor(if (isSelected) t.dark else Color.parseColor("#475569"))
+                    setPadding(0, (3 * density).toInt(), 0, 0)
+                }
+
+                item.addView(dot)
+                item.addView(label)
+                item.setOnClickListener {
+                    CallerLensApp.get().prefs.selectedThemeId = t.id
+                    (activity as? MainActivity)?.applyCurrentTheme()
+                    buildThemePicker()
+                    applyTheme()
+                    buildChecklist()
+                    Toast.makeText(ctx, "${t.name} theme applied", Toast.LENGTH_SHORT).show()
+                }
+                row.addView(item)
+            }
+            container.addView(row)
+        }
+    }
+
+    private fun applyTheme() {
+        val ctx = context ?: return
+        val b = _binding ?: return
+        val theme = ThemeManager.current()
+
+        b.settingsRoot.setBackgroundColor(theme.bg)
+        b.settingsHeader.background = ThemeManager.headerDrawable(ctx, theme)
+        b.settingsReadySubtitle.setTextColor(theme.onHeaderSub)
+
+        ThemeManager.stylePrimaryButton(b.btnSettingsTestPopup, theme)
+        ThemeManager.styleTonalButton(b.btnOpenDirectory, theme)
+        ThemeManager.stylePrimaryButton(b.btnSaveApi, theme)
+        ThemeManager.styleTonalButton(b.btnTestApi, theme)
+
+        listOf(b.themeCard, b.callerIdCard, b.spamCard, b.apiCard, b.tipsCard).forEach {
+            ThemeManager.styleCard(it, theme)
+        }
+        listOf(
+            b.swOverlayEnabled, b.swShowForContacts, b.swDirectCall, b.swInternetSearch,
+            b.swFallbackReceiver, b.swAutoBlockRules, b.swAutoBlock140,
+            b.swSilenceHighRisk, b.swBlockHidden, b.swApiEnabled
+        ).forEach { ThemeManager.styleSwitch(it, theme) }
+
+        listOf(b.presetCustom, b.presetNumverify, b.presetAbstract).forEach {
+            it.background = ThemeManager.outlinedPillDrawable(ctx, theme, 14f)
+            it.setTextColor(theme.dark)
+        }
     }
 
     private fun buildChecklist() {
         val ctx = context ?: return
         val b = _binding ?: return
+        val theme = ThemeManager.current()
         val (done, total) = PermissionHelper.countReadiness(ctx)
         b.settingsReadySubtitle.text = if (done == total) {
-            "All $total permissions ready • Realme GT 6T"
+            "All $total permissions ready • ${theme.name}"
         } else {
-            "$done of $total permissions ready • Tap Enable below"
+            "$done of $total permissions ready • Tap Enable"
         }
 
         val container = b.settingsChecklistContainer
@@ -222,40 +331,23 @@ class SettingsFragment : Fragment() {
         data class CheckItem(val title: String, val desc: String, val ready: Boolean, val action: () -> Unit)
 
         val items = listOf(
-            CheckItem(
-                "Caller ID & Spam Role",
-                "Needed to detect all incoming calls",
-                PermissionHelper.isCallScreeningRoleHeld(ctx)
-            ) {
+            CheckItem("Caller ID & Spam Role", "Detect incoming calls", PermissionHelper.isCallScreeningRoleHeld(ctx)) {
                 val intent = PermissionHelper.createCallScreeningRoleIntent(ctx)
-                if (intent != null) roleLauncher.launch(intent)
-                else PermissionHelper.openDefaultAppsSettings(ctx)
+                if (intent != null) roleLauncher.launch(intent) else PermissionHelper.openDefaultAppsSettings(ctx)
             },
-            CheckItem(
-                "Display Over Other Apps",
-                "Shows big caller name popup card",
-                PermissionHelper.canDrawOverlays(ctx)
-            ) { startActivity(PermissionHelper.createOverlaySettingsIntent(ctx)) },
-            CheckItem(
-                "Phone & 1-Tap Calling",
-                "Enables direct calling & Realme fallback",
-                PermissionHelper.hasPhoneStatePermission(ctx) && PermissionHelper.hasCallPhonePermission(ctx)
-            ) { permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions()) },
-            CheckItem(
-                "Contacts Sync Access",
-                "Syncs saved names for instant caller ID",
-                PermissionHelper.hasContactsPermission(ctx)
-            ) { permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions()) },
-            CheckItem(
-                "Popup Notifications",
-                "Shows caller name banner at top of screen",
-                PermissionHelper.hasNotificationPermission(ctx)
-            ) { permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions()) },
-            CheckItem(
-                "Unrestricted Battery",
-                "Stops Realme UI from sleeping CallerLens",
-                PermissionHelper.isIgnoringBatteryOptimizations(ctx)
-            ) {
+            CheckItem("Display Over Other Apps", "Show floating caller name card", PermissionHelper.canDrawOverlays(ctx)) {
+                startActivity(PermissionHelper.createOverlaySettingsIntent(ctx))
+            },
+            CheckItem("Phone & 1-Tap Calling", "Direct calling & Realme fallback", PermissionHelper.hasPhoneStatePermission(ctx) && PermissionHelper.hasCallPhonePermission(ctx)) {
+                permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
+            },
+            CheckItem("Contacts Sync Access", "Sync saved names instantly", PermissionHelper.hasContactsPermission(ctx)) {
+                permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
+            },
+            CheckItem("Popup Notifications", "Show caller name at top of screen", PermissionHelper.hasNotificationPermission(ctx)) {
+                permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
+            },
+            CheckItem("Unrestricted Battery", "Keep active on Realme UI", PermissionHelper.isIgnoringBatteryOptimizations(ctx)) {
                 try {
                     startActivity(PermissionHelper.createBatteryOptimizationIntent(ctx))
                 } catch (_: Exception) {
@@ -280,6 +372,7 @@ class SettingsFragment : Fragment() {
                 row.setupActionBtn.isEnabled = false
             } else {
                 row.setupActionBtn.text = "Enable"
+                ThemeManager.styleTonalButton(row.setupActionBtn, theme)
                 row.setupActionBtn.isEnabled = true
                 row.setupActionBtn.setOnClickListener { item.action() }
             }

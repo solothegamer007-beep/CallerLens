@@ -31,7 +31,7 @@ object CallHelper {
 
         // 1. Instant local lookup
         val fastInfo = engine.identifyLocal(number)
-        app.database.logScreenedCall(fastInfo, "OUTGOING")
+        app.database.logScreenedCall(fastInfo, "DIALED")
         CallerScreeningService.postCallerIdNotification(context, fastInfo, isOutgoing = true)
         if (app.prefs.overlayEnabled && PermissionHelper.canDrawOverlays(context)) {
             OverlayService.show(context, fastInfo, isOutgoing = true)
@@ -56,7 +56,7 @@ object CallHelper {
             scope.launch(Dispatchers.IO) {
                 val upgraded = engine.searchOnlineParallel(number, fastInfo)
                 if (upgraded != null) {
-                    app.database.logScreenedCall(upgraded, "OUTGOING")
+                    app.database.logScreenedCall(upgraded, "DIALED")
                     CallerScreeningService.postCallerIdNotification(context, upgraded, isOutgoing = true)
                     if (app.prefs.overlayEnabled && PermissionHelper.canDrawOverlays(context)) {
                         OverlayService.show(context, upgraded, isOutgoing = true)

@@ -32,6 +32,7 @@ class ContactAdapter(
 
     inner class VH(private val b: ItemContactBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(item: SyncedContact) {
+            com.callerlens.app.util.ThemeManager.styleCard(b.contactCard)
             b.contactAvatar.text = FormatUtil.initials(item.name, item.phoneNumber)
             b.contactAvatar.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL

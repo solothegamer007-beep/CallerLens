@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_pad_h">28dp</dimen>
+    <dimen name="header_pad_v">16dp</dimen>
+    <dimen name="header_title_size">24sp</dimen>
+    <dimen name="header_sub_size">14sp</dimen>
+    <dimen name="card_corner">24dp</dimen>
+    <dimen name="card_pad">16dp</dimen>
+
+    <dimen name="dial_key_height">62dp</dimen>
+    <dimen name="dial_key_text">24sp</dimen>
+    <dimen name="dial_key_gap">10dp</dimen>
+    <dimen name="dial_display_height">64dp</dimen>
+    <dimen name="dial_display_text">30sp</dimen>
+    <dimen name="dial_action_height">52dp</dimen>
+    <dimen name="dial_call_height">54dp</dimen>
+
+    <dimen name="contact_avatar_size">48dp</dimen>
+    <dimen name="contact_call_btn_height">42dp</dimen>
+    <dimen name="quick_call_btn_size">46dp</dimen>
+    <dimen name="bottom_nav_height">72dp</dimen>
+</resources>

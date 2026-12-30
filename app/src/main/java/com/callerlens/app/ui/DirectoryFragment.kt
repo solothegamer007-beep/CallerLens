@@ -112,10 +112,26 @@ class DirectoryFragment : Fragment() {
         binding.btnExportCsv.setOnClickListener {
             exportCsvLauncher.launch("callerlens_directory.csv")
         }
+
+        applyTheme()
+    }
+
+    private fun applyTheme() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val theme = com.callerlens.app.util.ThemeManager.current()
+        b.dirRoot.setBackgroundColor(theme.bg)
+        b.dirHeader.background = com.callerlens.app.util.ThemeManager.headerDrawable(ctx, theme)
+        b.btnImportCsv.background = com.callerlens.app.util.ThemeManager.outlinedPillDrawable(ctx, theme, 16f)
+        b.btnImportCsv.setTextColor(theme.dark)
+        b.btnExportCsv.background = com.callerlens.app.util.ThemeManager.outlinedPillDrawable(ctx, theme, 16f)
+        b.btnExportCsv.setTextColor(theme.dark)
+        com.callerlens.app.util.ThemeManager.stylePrimaryButton(b.btnAddEntry, theme)
     }
 
     override fun onResume() {
         super.onResume()
+        applyTheme()
         reload()
     }
 

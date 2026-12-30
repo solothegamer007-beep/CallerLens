@@ -2,6 +2,8 @@ package com.callerlens.app.ui
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.callerlens.app.CallerLensApp
@@ -9,6 +11,7 @@ import com.callerlens.app.R
 import com.callerlens.app.data.ContactsSyncManager
 import com.callerlens.app.databinding.ActivityMainBinding
 import com.callerlens.app.util.PermissionHelper
+import com.callerlens.app.util.ThemeManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -20,6 +23,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        applyCurrentTheme()
+
+        // Ensure clean insets so header & bottom nav are never clipped by status/gesture bars
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot) { _, insets ->
+            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.mainRoot.setPadding(sysBars.left, sysBars.top, sysBars.right, sysBars.bottom)
+            insets
+        }
 
         if (savedInstanceState == null) {
             showFragment(DialerFragment())
@@ -37,8 +49,15 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        // Auto-sync contacts in background on launch if permitted and stale (> 15 min) or empty
         autoSyncContactsIfNeeded()
+    }
+
+    fun applyCurrentTheme() {
+        val theme = ThemeManager.current()
+        ThemeManager.applyToActivity(this, theme)
+        binding.mainRoot.setBackgroundColor(theme.bg)
+        binding.bottomNavDivider.setBackgroundColor(theme.stroke)
+        ThemeManager.applyBottomNav(binding.bottomNav, theme)
     }
 
     private fun autoSyncContactsIfNeeded() {

@@ -462,7 +462,10 @@ class CallerDatabase(context: Context) :
         when (filter) {
             "SPAM" -> whereClauses.add("(spam_score >= 55 OR action_taken IN ('REJECTED','SILENCED'))")
             "BLOCKED" -> whereClauses.add("action_taken IN ('REJECTED','SILENCED')")
-            "OUTGOING" -> whereClauses.add("action_taken = 'OUTGOING'")
+            "OUTGOING" -> whereClauses.add("action_taken IN ('OUTGOING','DIALED')")
+            "DIALED" -> whereClauses.add("action_taken = 'DIALED'")
+            "MISSED" -> whereClauses.add("action_taken = 'MISSED'")
+            "INCOMING" -> whereClauses.add("action_taken IN ('INCOMING','ALLOWED')")
             "UNKNOWN" -> whereClauses.add("source NOT IN ('CONTACTS','LOCAL_DIRECTORY')")
         }
 

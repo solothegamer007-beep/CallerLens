@@ -3,9 +3,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp">
+    android:layout_marginBottom="7dp">
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/contactCard"
         style="@style/Widget.CallerLens.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -16,23 +17,23 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="12dp">
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp">
 
             <TextView
                 android:id="@+id/contactAvatar"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="@dimen/contact_avatar_size"
+                android:layout_height="@dimen/contact_avatar_size"
                 android:gravity="center"
                 android:text="AM"
                 android:textColor="@color/white"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="14dp"
+                android:layout_marginHorizontal="12dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -44,34 +45,39 @@
                     android:maxLines="1"
                     android:text="Amit Kumar"
                     android:textColor="@color/text_primary"
-                    android:textSize="18sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/contactPhone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="+91 98765 43210"
                     android:textColor="@color/text_secondary"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/contactCallBtn"
                 android:layout_width="wrap_content"
-                android:layout_height="46dp"
-                android:minWidth="82dp"
-                android:paddingHorizontal="14dp"
+                android:layout_height="@dimen/contact_call_btn_height"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="68dp"
+                android:paddingHorizontal="12dp"
                 android:text="Call"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/accent_green_bright"
-                app:cornerRadius="24dp"
+                app:cornerRadius="20dp"
                 app:icon="@drawable/ic_call_white"
-                app:iconSize="16dp"
+                app:iconPadding="4dp"
+                app:iconSize="14dp"
                 app:iconTint="@color/white" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

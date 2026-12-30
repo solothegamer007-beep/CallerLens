@@ -28,6 +28,7 @@ import com.callerlens.app.model.ScreenedCall
 import com.callerlens.app.ui.adapters.CallAdapter
 import com.callerlens.app.util.CallHelper
 import com.callerlens.app.util.PermissionHelper
+import com.callerlens.app.util.ThemeManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,6 +49,8 @@ class RecentsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        applyTheme()
+
         adapter = CallAdapter(
             onClick = { call -> showCallActionsDialog(call) },
             onCallBack = { call ->
@@ -60,6 +63,9 @@ class RecentsFragment : Fragment() {
         binding.recentsFilterGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             currentFilter = when (checkedIds.firstOrNull()) {
                 R.id.chipOutgoing -> "OUTGOING"
+                R.id.chipMissed -> "MISSED"
+                R.id.chipDialed -> "DIALED"
+                R.id.chipIncoming -> "INCOMING"
                 R.id.chipSpam -> "SPAM"
                 R.id.chipBlocked -> "BLOCKED"
                 R.id.chipUnknown -> "UNKNOWN"
@@ -79,9 +85,32 @@ class RecentsFragment : Fragment() {
         binding.btnSyncCallLog.setOnClickListener { importDeviceCallLog() }
     }
 
+    private fun applyTheme() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val theme = ThemeManager.current()
+        b.recentsRoot.setBackgroundColor(theme.bg)
+        b.recentsHeader.background = ThemeManager.headerDrawable(ctx, theme)
+        b.btnSyncCallLog.setTextColor(theme.dark)
+        b.recentsSearchInput.background = ThemeManager.outlinedPillDrawable(ctx, theme, 20f)
+        b.recentsSearchInput.setTextColor(theme.textPrimary)
+        listOf(
+            b.chipAll, b.chipOutgoing, b.chipMissed, b.chipDialed,
+            b.chipIncoming, b.chipSpam, b.chipBlocked, b.chipUnknown
+        ).forEach {
+            ThemeManager.styleChip(it, theme)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        applyTheme()
         reload()
+        if (PermissionHelper.hasCallLogPermission(requireContext()) &&
+            CallerLensApp.get().database.getScreenedCalls("ALL", "", 1).isEmpty()
+        ) {
+            importDeviceCallLog()
+        }
     }
 
     private fun reload() {
@@ -97,7 +126,7 @@ class RecentsFragment : Fragment() {
             Toast.makeText(ctx, "Grant Phone & Call Log permission in Settings first", Toast.LENGTH_SHORT).show()
             return
         }
-        binding.btnSyncCallLog.text = "Scanning..."
+        binding.btnSyncCallLog.text = "..."
         binding.btnSyncCallLog.isEnabled = false
         val app = CallerLensApp.get()
 
@@ -113,7 +142,7 @@ class RecentsFragment : Fragment() {
                         null,
                         "${CallLog.Calls.DATE} DESC"
                     )?.use { c ->
-                        while (c.moveToNext() && imported < 60) {
+                        while (c.moveToNext() && imported < 100) {
                             val num = c.getString(0)?.trim().orEmpty()
                             val date = c.getLong(1)
                             val type = c.getInt(2)
@@ -121,8 +150,10 @@ class RecentsFragment : Fragment() {
                             val info = engine.identifyLocal(num).copy(lookedUpAt = date)
                             val action = when (type) {
                                 CallLog.Calls.BLOCKED_TYPE -> "REJECTED"
+                                CallLog.Calls.MISSED_TYPE, CallLog.Calls.REJECTED_TYPE -> "MISSED"
                                 CallLog.Calls.OUTGOING_TYPE -> "OUTGOING"
-                                else -> "ALLOWED"
+                                CallLog.Calls.INCOMING_TYPE -> "INCOMING"
+                                else -> "INCOMING"
                             }
                             app.database.logScreenedCall(info, action)
                             imported++
@@ -135,7 +166,7 @@ class RecentsFragment : Fragment() {
             if (_binding == null) return@launch
             binding.btnSyncCallLog.text = "Import Log"
             binding.btnSyncCallLog.isEnabled = true
-            Toast.makeText(ctx, "Scanned $count recent calls", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "Imported $count recent calls", Toast.LENGTH_SHORT).show()
             reload()
         }
     }
@@ -203,11 +234,11 @@ class RecentsFragment : Fragment() {
             setPadding(48, 24, 48, 8)
         }
         val nameInput = EditText(ctx).apply {
-            hint = "Caller name (e.g., Blinkit Delivery)"
+            hint = "Caller name"
             setText(if (call.displayName.startsWith("Unknown")) "" else call.displayName)
         }
         val catInput = EditText(ctx).apply {
-            hint = "Category (Business / Personal / Delivery / Spam)"
+            hint = "Category (Personal / Business / Spam)"
             setText("Personal")
         }
         container.addView(nameInput)

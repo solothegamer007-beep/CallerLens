@@ -142,7 +142,7 @@ class CallerScreeningService : CallScreeningService() {
 
             val notification = NotificationCompat.Builder(context, CallerLensApp.CHANNEL_CALLER_ID)
                 .setSmallIcon(R.drawable.ic_shield_phone)
-                .setColor(Color.parseColor("#0891B2"))
+                .setColor(com.callerlens.app.util.ThemeManager.current().primary)
                 .setColorized(true)
                 .setContentTitle("$prefix${info.displayName}")
                 .setContentText(subtitle)

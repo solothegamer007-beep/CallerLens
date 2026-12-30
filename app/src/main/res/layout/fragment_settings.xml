@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_primary">
@@ -10,40 +11,41 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Curvy Cyan Header -->
+        <!-- Clean Curvy Themed Header -->
         <LinearLayout
+            android:id="@+id/settingsHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_header_cyan"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="14dp"
-            android:paddingBottom="18dp">
+            android:paddingHorizontal="@dimen/screen_pad_h"
+            android:paddingVertical="@dimen/header_pad_v">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Settings &amp; Setup"
+                android:text="Settings"
                 android:textColor="@color/white"
-                android:textSize="24sp"
+                android:textSize="@dimen/header_title_size"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/settingsReadySubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Realme GT 6T • Cyan Caller ID v2.0"
+                android:text="CallerLens v3.0 • Android 12+"
                 android:textColor="#CFFAFE"
-                android:textSize="13sp" />
+                android:textSize="@dimen/header_sub_size" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="@dimen/screen_pad_h"
+            android:paddingVertical="12dp">
 
-            <!-- Quick Actions: Test Popups & Manage Block/Directory -->
+            <!-- Quick Actions -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -52,40 +54,69 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSettingsTestPopup"
                     android:layout_width="0dp"
-                    android:layout_height="54dp"
+                    android:layout_height="44dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="Test Popup"
                     android:textAllCaps="false"
-                    android:textSize="15sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    app:cornerRadius="26dp" />
+                    app:cornerRadius="22dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOpenDirectory"
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="0dp"
-                    android:layout_height="54dp"
+                    android:layout_height="44dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="Block &amp; Directory"
                     android:textAllCaps="false"
                     android:textColor="@color/accent_cyan_dark"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     app:backgroundTint="@color/accent_cyan_soft"
-                    app:cornerRadius="26dp" />
+                    app:cornerRadius="22dp" />
             </LinearLayout>
+
+            <!-- 10-Color Theme Picker -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:text="APP THEME (10 COLORS)"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/themeCard"
+                style="@style/Widget.CallerLens.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:id="@+id/themePickerContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp" />
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Setup Checklist -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="8dp"
-                android:text="SETUP CHECKLIST (TAP TO ENABLE)"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:text="SETUP CHECKLIST"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -94,18 +125,19 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <!-- Overlay & Dialer Settings -->
+            <!-- Caller ID & Dialer Settings -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
                 android:text="CALLER ID &amp; DIALER"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/callerIdCard"
                 style="@style/Widget.CallerLens.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -114,7 +146,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/card_pad">
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swOverlayEnabled"
@@ -122,58 +154,58 @@
                         android:layout_height="wrap_content"
                         android:text="Floating name popup on calls"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swShowForContacts"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:text="Show popup for saved contacts too"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swDirectCall"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="1-tap direct calling (easy mode)"
+                        android:layout_marginTop="6dp"
+                        android:text="1-tap direct calling"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swInternetSearch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:text="Fast internet search for unknowns"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swFallbackReceiver"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:text="Realme UI call-state fallback"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="10dp"
                         android:text="Popup Position"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButtonToggleGroup
                         android:id="@+id/overlayPosGroup"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="5dp"
                         app:selectionRequired="true"
                         app:singleSelection="true">
 
@@ -181,47 +213,53 @@
                             android:id="@+id/btnPosTop"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="38dp"
                             android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="Top"
                             android:textAllCaps="false"
-                            android:textSize="14sp" />
+                            android:textSize="12sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnPosCenter"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="38dp"
                             android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="Center"
                             android:textAllCaps="false"
-                            android:textSize="14sp" />
+                            android:textSize="12sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnPosBottom"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="38dp"
                             android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="Bottom"
                             android:textAllCaps="false"
-                            android:textSize="14sp" />
+                            android:textSize="12sp" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
                     <TextView
                         android:id="@+id/tvDurationLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:text="Auto-close popup: 20 seconds"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:textSize="12sp" />
 
                     <SeekBar
                         android:id="@+id/seekDuration"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="2dp"
                         android:max="55"
                         android:progress="15" />
                 </LinearLayout>
@@ -231,14 +269,15 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
                 android:text="SPAM PROTECTION"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/spamCard"
                 style="@style/Widget.CallerLens.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -247,7 +286,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/card_pad">
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swAutoBlockRules"
@@ -255,49 +294,50 @@
                         android:layout_height="wrap_content"
                         android:text="Block numbers on my blocklist"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swAutoBlock140"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:text="Silence TRAI 140* telemarketers"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swSilenceHighRisk"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:text="Silence high-risk spam (75+)"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swBlockHidden"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:text="Block private / hidden callers"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Custom External Caller ID Lookup API -->
+            <!-- Custom API -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
                 android:text="CUSTOM LOOKUP API (OPTIONAL)"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/apiCard"
                 style="@style/Widget.CallerLens.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
@@ -306,7 +346,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/card_pad">
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/swApiEnabled"
@@ -314,15 +354,7 @@
                         android:layout_height="wrap_content"
                         android:text="Use custom REST API too"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Plug in any Caller ID API (Numverify, AbstractAPI, or your own server) for faster name matches. Supports {number}, {digits}, {last10}."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -337,10 +369,10 @@
                             android:layout_marginEnd="6dp"
                             android:background="@drawable/bg_pill_neutral"
                             android:paddingHorizontal="10dp"
-                            android:paddingVertical="6dp"
+                            android:paddingVertical="5dp"
                             android:text="Custom"
                             android:textColor="@color/accent_cyan_dark"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -350,10 +382,10 @@
                             android:layout_marginEnd="6dp"
                             android:background="@drawable/bg_pill_neutral"
                             android:paddingHorizontal="10dp"
-                            android:paddingVertical="6dp"
+                            android:paddingVertical="5dp"
                             android:text="Numverify"
                             android:textColor="@color/accent_cyan_dark"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -362,207 +394,219 @@
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_pill_neutral"
                             android:paddingHorizontal="10dp"
-                            android:paddingVertical="6dp"
+                            android:paddingVertical="5dp"
                             android:text="AbstractAPI"
                             android:textColor="@color/accent_cyan_dark"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <EditText
                         android:id="@+id/etApiUrl"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
                         android:background="@drawable/bg_pill_neutral"
                         android:hint="https://your-api/lookup?phone={number}"
                         android:inputType="textUri"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="12dp"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_muted"
-                        android:textSize="13sp" />
+                        android:textSize="12sp" />
 
                     <EditText
                         android:id="@+id/etApiKey"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="6dp"
                         android:background="@drawable/bg_pill_neutral"
                         android:hint="API Key / Bearer Token (optional)"
                         android:inputType="textPassword"
-                        android:paddingHorizontal="14dp"
+                        android:paddingHorizontal="12dp"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_muted"
-                        android:textSize="13sp" />
+                        android:textSize="12sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:orientation="horizontal">
 
                         <EditText
                             android:id="@+id/etNamePath"
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
-                            android:layout_marginEnd="4dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="3dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_neutral"
                             android:hint="name"
-                            android:paddingHorizontal="10dp"
+                            android:paddingHorizontal="9dp"
                             android:textColor="@color/text_primary"
                             android:textColorHint="@color/text_muted"
-                            android:textSize="12sp" />
+                            android:textSize="11sp" />
 
                         <EditText
                             android:id="@+id/etCarrierPath"
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
+                            android:layout_height="38dp"
                             android:layout_marginHorizontal="2dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_neutral"
                             android:hint="carrier"
-                            android:paddingHorizontal="10dp"
+                            android:paddingHorizontal="9dp"
                             android:textColor="@color/text_primary"
                             android:textColorHint="@color/text_muted"
-                            android:textSize="12sp" />
+                            android:textSize="11sp" />
 
                         <EditText
                             android:id="@+id/etLocationPath"
                             android:layout_width="0dp"
-                            android:layout_height="42dp"
-                            android:layout_marginStart="4dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="3dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_neutral"
                             android:hint="location"
-                            android:paddingHorizontal="10dp"
+                            android:paddingHorizontal="9dp"
                             android:textColor="@color/text_primary"
                             android:textColorHint="@color/text_muted"
-                            android:textSize="12sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSaveApi"
                             android:layout_width="0dp"
-                            android:layout_height="48dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="5dp"
                             android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="Save API"
                             android:textAllCaps="false"
-                            android:textSize="14sp"
-                            app:cornerRadius="24dp" />
+                            android:textSize="13sp"
+                            app:cornerRadius="21dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnTestApi"
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="0dp"
-                            android:layout_height="48dp"
-                            android:layout_marginStart="6dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="5dp"
                             android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="Test API"
                             android:textAllCaps="false"
                             android:textColor="@color/accent_cyan_dark"
-                            android:textSize="14sp"
+                            android:textSize="13sp"
                             app:backgroundTint="@color/accent_cyan_soft"
-                            app:cornerRadius="24dp" />
+                            app:cornerRadius="21dp" />
                     </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvApiTestStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="6dp"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Realme GT 6T Shortcuts -->
+            <!-- Device Tips -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tipsCard"
                 style="@style/Widget.CallerLens.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                android:layout_marginTop="12dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/card_pad">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Realme GT 6T Battery Tips"
+                        android:text="Realme UI / Android 12+ Battery Tips"
                         android:textColor="@color/text_primary"
-                        android:textSize="16sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="1. Default Apps → Caller ID &amp; spam → CallerLens\n2. Battery → Allow background activity &amp; Auto-launch\n3. Recents → tap ⋮ on CallerLens → Lock\n4. Pause app activity if unused → OFF"
+                        android:text="1. Default Apps → Caller ID &amp; spam → CallerLens\n2. Battery → Allow background activity &amp; Auto-launch\n3. Recents → tap ⋮ on CallerLens → Lock"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:textSize="12sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnOpenAppInfo"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="46dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="5dp"
                             android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="App Info"
                             android:textAllCaps="false"
-                            app:cornerRadius="24dp" />
+                            android:textSize="12sp"
+                            app:cornerRadius="20dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnOpenBatteryUi"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
-                            android:layout_height="46dp"
-                            android:layout_marginStart="6dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="5dp"
                             android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="Battery"
                             android:textAllCaps="false"
-                            app:cornerRadius="24dp" />
+                            android:textSize="12sp"
+                            app:cornerRadius="20dp" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnClearHistory"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="6dp"
-                        android:text="Clear Call History &amp; Search Cache"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="4dp"
+                        android:text="Clear Call History &amp; Cache"
                         android:textAllCaps="false"
-                        android:textColor="@color/accent_red" />
+                        android:textColor="@color/accent_red"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:layout_marginBottom="20dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="16dp"
                 android:gravity="center"
-                android:text="CallerLens v2.0.0 • Cyan Senior-Friendly Dialer"
+                android:text="CallerLens v3.0.0 • Android 12+ Adaptive UI"
                 android:textColor="@color/text_muted"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

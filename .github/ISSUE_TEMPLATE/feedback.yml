@@ -1,0 +1,46 @@
+name: CallerLens Feedback / Bug Report
+description: Share feedback, report a bug, or suggest a feature for CallerLens
+title: "[Feedback] "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Feedback Type
+      options:
+        - General Feedback
+        - Bug / Crash Report
+        - Feature Request
+        - UI / Theme Suggestion
+    validations:
+      required: true
+
+  - type: dropdown
+    id: rating
+    attributes:
+      label: Rating
+      options:
+        - "⭐⭐⭐⭐⭐ (5/5 - Love it)"
+        - "⭐⭐⭐⭐ (4/5 - Good)"
+        - "⭐⭐⭐ (3/5 - Okay)"
+        - "⭐⭐ (2/5 - Needs work)"
+        - "⭐ (1/5 - Issue)"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Phone Model & Android Version
+      placeholder: "e.g., Realme GT 6T, Android 15 (Realme UI 6)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: message
+    attributes:
+      label: Your Feedback / Details
+      description: Tell us what you liked, what broke, or what feature you want next.
+      placeholder: Write your message here...
+    validations:
+      required: true

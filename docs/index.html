@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CallerLens — Android Caller ID, Dialer &amp; Call Recorder</title>
+  <meta name="description" content="Download CallerLens v5.1.0 APK for Android 12+ — fast Caller ID, spam shield, clean cyan dialer, 10 themes, cute contact icons, call recorder, and zero forced sign-in." />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <style>
+    :root {
+      --bg: #ecfeff;
+      --surface: #ffffff;
+      --primary: #0891b2;
+      --primary-dark: #0e7490;
+      --green: #16a34a;
+      --green-bright: #22c55e;
+      --stroke: #a5f3fc;
+      --text: #083344;
+      --sub: #155e75;
+      --muted: #4e7a89;
+      --soft: #cffafe;
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hero {
+      background: linear-gradient(135deg, #06b6d4 0%, #0d9488 52%, #16a34a 100%);
+      color: #fff;
+      padding: 44px 20px 56px;
+      border-radius: 0 0 36px 36px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(8, 145, 178, 0.22);
+    }
+    .hero-inner { max-width: 720px; margin: 0 auto; }
+    .app-icon {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(2rem, 5vw, 2.75rem); font-weight: 800; letter-spacing: -0.02em; }
+    .tagline {
+      margin: 10px auto 0;
+      max-width: 560px;
+      font-size: 1.05rem;
+      color: #ecfeff;
+      opacity: 0.96;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0 26px;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-download {
+      background: #ffffff;
+      color: #0e7490;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+    .btn-download:hover { box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24); }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0891b2, #16a34a);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-copy {
+      background: var(--soft);
+      color: var(--primary-dark);
+      width: 100%;
+      margin-top: 10px;
+      font-size: 0.92rem;
+      padding: 11px 20px;
+    }
+    .container {
+      max-width: 820px;
+      margin: -22px auto 48px;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--stroke);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 18px rgba(8, 145, 178, 0.08);
+    }
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 12px;
+    }
+    .feat {
+      background: #f0fdff;
+      border: 1px solid #bae6fd;
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .feat strong { display: block; font-size: 0.95rem; margin-bottom: 4px; color: var(--text); }
+    .feat span { font-size: 0.85rem; color: var(--sub); }
+    .steps { padding-left: 20px; color: var(--sub); font-size: 0.94rem; }
+    .steps li { margin-bottom: 8px; }
+    .meta-box {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      word-break: break-all;
+      color: #334155;
+    }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--sub);
+      margin: 12px 0 5px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--stroke);
+      background: #f7feff;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .stars {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .star-btn {
+      flex: 1;
+      padding: 10px 0;
+      border-radius: 14px;
+      border: 1.5px solid var(--stroke);
+      background: #f7feff;
+      font-size: 1.15rem;
+      cursor: pointer;
+      color: #94a3b8;
+      font-weight: 700;
+      transition: all 0.12s ease;
+    }
+    .star-btn.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #b45309;
+    }
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+    .status-msg {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    footer {
+      text-align: center;
+      padding: 12px 16px 36px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--primary-dark); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <img class="app-icon" src="icon.png" alt="CallerLens icon" />
+      <h1>CallerLens</h1>
+      <p class="tagline">Fast, clean Android Caller ID, Dialer, Spam Shield &amp; Call Recorder — built for Android 12+ with zero forced sign-in.</p>
+      <div class="badges">
+        <span class="badge">v5.1.0 Latest</span>
+        <span class="badge">Android 12+ (API 31–35)</span>
+        <span class="badge">10.3 MB • v1+v2+v3 Signed</span>
+        <span class="badge">No Login Required</span>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-download" href="https://raw.githubusercontent.com/solothegamer007-beep/CallerLens/main/releases/CallerLens-v5.1.0.apk">
+          ⬇ Download CallerLens APK
+        </a>
+        <a class="btn btn-outline" href="#feedback">
+          💬 Send Feedback
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Key Features</h2>
+      <div class="grid">
+        <div class="feat">
+          <strong>Live Caller ID Popup</strong>
+          <span>Shows caller name, Indian telecom circle, carrier, and spam risk via CallScreeningService + floating card.</span>
+        </div>
+        <div class="feat">
+          <strong>Calls First + Date &amp; Time</strong>
+          <span>Opens directly on All Calls with clear date, time, and filters for Outgoing, Missed, Dialed, Incoming &amp; Spam.</span>
+        </div>
+        <div class="feat">
+          <strong>Smart T9 &amp; Fast Search</strong>
+          <span>Find saved contacts, local directory, or search online in parallel when a number isn't saved.</span>
+        </div>
+        <div class="feat">
+          <strong>Call Recorder (Opt-In)</strong>
+          <span>Tap <b>● Rec</b> on the floating card during calls or manage saved .m4a recordings from Settings.</span>
+        </div>
+        <div class="feat">
+          <strong>Cyan + 10 Color Themes</strong>
+          <span>Clean Cyan default with 10 instant themes, scroll-to-hide keypad, and adaptive swipe / 3-button nav.</span>
+        </div>
+        <div class="feat">
+          <strong>Cute Icons &amp; Gmail Backup</strong>
+          <span>Save contacts with 8 cute icons and optionally export/import .vcf backups to Gmail or Drive.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>How to Install (Android 12+ / Realme UI)</h2>
+      <ol class="steps">
+        <li>Tap <b>Download CallerLens APK</b> above and open the downloaded file.</li>
+        <li>Allow <b>Install unknown apps</b> if prompted (if Play Protect warns, tap <i>More details → Install anyway</i>).</li>
+        <li>Open <b>CallerLens</b>, go to <b>Settings</b>, and enable the listed permissions including <b>Caller ID &amp; Spam Role</b> and <b>Display over other apps</b>.</li>
+        <li>On Realme UI: set <b>Battery → Allow background activity &amp; Auto-launch</b> and lock CallerLens in Recents so it stays active.</li>
+      </ol>
+      <div class="meta-box">
+        File: CallerLens-v5.1.0.apk &nbsp;|&nbsp; Package: com.callerlens.app<br />
+        SHA-256: 27f3acc6ae9ca7bcd13599baca4c01b5d2b4b73269a913ca52f5dbf96e4309df
+      </div>
+    </section>
+
+    <section class="card" id="feedback">
+      <h2>Send Feedback</h2>
+      <p style="font-size:0.9rem;color:#155e75;margin-bottom:6px;">
+        Found a bug, have a suggestion, or want to rate CallerLens? Fill out the form below to send it directly to the developer's GitHub inbox.
+      </p>
+
+      <form id="feedbackForm">
+        <label>Rating</label>
+        <div class="stars" id="starGroup" role="group" aria-label="Rating">
+          <button type="button" class="star-btn" data-val="1">1★</button>
+          <button type="button" class="star-btn" data-val="2">2★</button>
+          <button type="button" class="star-btn" data-val="3">3★</button>
+          <button type="button" class="star-btn" data-val="4">4★</button>
+          <button type="button" class="star-btn active" data-val="5">5★</button>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label for="fbType">Feedback Type</label>
+            <select id="fbType">
+              <option value="General Feedback">General Feedback</option>
+              <option value="Bug / Crash Report">Bug / Crash Report</option>
+              <option value="Feature Request">Feature Request</option>
+              <option value="UI / Theme Suggestion">UI / Theme Suggestion</option>
+            </select>
+          </div>
+          <div>
+            <label for="fbDevice">Phone Model &amp; Android Version</label>
+            <input id="fbDevice" type="text" placeholder="e.g., Realme GT 6T, Android 15" />
+          </div>
+        </div>
+
+        <label for="fbName">Your Name (optional)</label>
+        <input id="fbName" type="text" placeholder="Your name" />
+
+        <label for="fbMessage">Message *</label>
+        <textarea id="fbMessage" required placeholder="Tell us what you think, report an issue, or suggest a feature..."></textarea>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:16px;">
+          Send Feedback via GitHub
+        </button>
+        <button type="button" class="btn btn-copy" id="copyFeedbackBtn">
+          Copy Feedback Text
+        </button>
+        <div class="status-msg" id="statusMsg"></div>
+      </form>
+      <p class="note">
+        Feedback opens a pre-filled issue on GitHub so the developer receives it immediately (free GitHub account needed to post).
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    CallerLens v5.1.0 &nbsp;•&nbsp;
+    <a href="https://github.com/solothegamer007-beep/CallerLens">GitHub Repo</a> &nbsp;•&nbsp;
+    <a href="https://github.com/solothegamer007-beep/CallerLens/issues">View Feedback</a>
+  </footer>
+
+  <script>
+    const REPO = "solothegamer007-beep/CallerLens";
+    let rating = 5;
+
+    document.querySelectorAll(".star-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        rating = Number(btn.dataset.val);
+        document.querySelectorAll(".star-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.val) <= rating);
+        });
+      });
+    });
+
+    function buildSummary() {
+      const type = document.getElementById("fbType").value;
+      const device = document.getElementById("fbDevice").value.trim() || "Not specified";
+      const name = document.getElementById("fbName").value.trim() || "Anonymous";
+      const msg = document.getElementById("fbMessage").value.trim();
+      const stars = "⭐".repeat(rating) + ` (${rating}/5)`;
+      const title = `[${type}] ${msg.slice(0, 56)}${msg.length > 56 ? "..." : ""}`;
+      const body =
+        `### CallerLens Feedback (v5.1.0)\n` +
+        `- **Type:** ${type}\n` +
+        `- **Rating:** ${stars}\n` +
+        `- **From:** ${name}\n` +
+        `- **Device:** ${device}\n\n` +
+        `### Message\n${msg}\n`;
+      return { title, body };
+    }
+
+    function showStatus(text) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = text;
+      el.style.display = "block";
+    }
+
+    document.getElementById("feedbackForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("fbMessage").value.trim();
+      if (!msg) return;
+      const { title, body } = buildSummary();
+      const url =
+        `https://github.com/${REPO}/issues/new?labels=feedback` +
+        `&title=${encodeURIComponent(title)}` +
+        `&body=${encodeURIComponent(body)}`;
+      showStatus("Opening pre-filled feedback form on GitHub...");
+      window.open(url, "_blank", "noopener");
+    });
+
+    document.getElementById("copyFeedbackBtn").addEventListener("click", async () => {
+      const msg = document.getElementById("fbMessage").value.trim();
+      if (!msg) {
+        document.getElementById("fbMessage").focus();
+        return;
+      }
+      const { body } = buildSummary();
+      try {
+        await navigator.clipboard.writeText(body);
+        showStatus("Feedback copied to clipboard!");
+      } catch {
+        showStatus("Please select and copy your message manually.");
+      }
+    });
+  </script>
+</body>
+</html>

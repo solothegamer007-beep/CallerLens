@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: CallerLens Public Page & Download
+    url: https://solothegamer007-beep.github.io/CallerLens/
+    about: Download CallerLens v5.1.0 APK and read setup instructions
+  - name: Direct APK Download (v5.1.0)
+    url: https://raw.githubusercontent.com/solothegamer007-beep/CallerLens/main/releases/CallerLens-v5.1.0.apk
+    about: Direct download link for Android 12+ devices

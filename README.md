@@ -1,17 +1,27 @@
-# CallerLens v5.1.0 (Android 12+ Dialer, Caller ID & Call Recorder)
+# CallerLens
 
-A clean, responsive, multi-theme Android Dialer & Caller ID app built for **Android 12+ (`minSdk 31`, `targetSdk 35`)** including **Realme GT 6T**.
+**CallerLens** is a clean, responsive Android Caller ID, Dialer, Spam Shield & Call Recorder built for **Android 12+ (`minSdk 31`, `targetSdk 35`)**.
 
-## Download APK (Latest: v5.1.0)
+## Public Download & Feedback Page
 
-- **[Direct Download: CallerLens-v5.1.0.apk](https://raw.githubusercontent.com/solothegamer007-beep/CallerLens/main/releases/CallerLens-v5.1.0.apk)**
-- **File Page:** [releases/CallerLens-v5.1.0.apk](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v5.1.0.apk)
+- **Website (Download + Feedback Form):** [https://solothegamer007-beep.github.io/CallerLens/](https://solothegamer007-beep.github.io/CallerLens/)
+- **Direct APK Download (`v5.1.0`):** [CallerLens-v5.1.0.apk](https://raw.githubusercontent.com/solothegamer007-beep/CallerLens/main/releases/CallerLens-v5.1.0.apk)
+- **Send Feedback / Report a Bug:** [Open Feedback Form](https://github.com/solothegamer007-beep/CallerLens/issues/new?template=feedback.yml)
+
+## Details (Latest Release Only)
+
+- **Version:** `5.1.0` (`versionCode 6`)
+- **Size:** `10.3 MB` (`10,844,396` bytes)
+- **Signed:** APK Signature Scheme `v1 + v2 + v3`
 - **SHA-256:** `27f3acc6ae9ca7bcd13599baca4c01b5d2b4b73269a913ca52f5dbf96e4309df`
 
-*(Previous builds: [v5.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v5.0.0.apk) • [v3.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v3.0.0.apk) • [v2.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v2.0.0.apk) • [v1.0.0](https://github.com/solothegamer007-beep/CallerLens/blob/main/releases/CallerLens-v1.0.0.apk))*
+## Features
 
-## What's Fixed in v5.1.0
-
-1. **Bottom Navigation Icons Fixed (Zero Clipping):** Replaced Material 3's fixed-height `BottomNavigationView` (which clipped the top half of all 4 icons at `56dp`) with a custom centered **`64dp` 4-icon bar** (`Calls`, `Dialer`, `Contacts`, `Settings`) + rounded active pill indicator that sits cleanly above **both** 3-button navigation and gesture swipe bars.
-2. **Status Bar Contrast Fixed:** Added a dedicated themed `statusBarBg` backdrop matching your active theme header color (Cyan by default) so white clock, Wi-Fi, 5G, and battery icons are always crisp and readable.
-3. Keeps everything from v5.0.0: original **`CallerLens`** name, Play-Protect-safe install (no `RECEIVE_SMS`), cyan-to-grass-green shield+dialer PNG icons, **v1 + v2 + v3** signing, **Call Recorder** (`● Rec` / `■ Stop`), Share/Paste **Spam SMS Checker**, **All Calls** launch page with exact date & time (`Outgoing`, `Missed`, `Dialed`, `Incoming`), T9 search, optional Gmail `.vcf` backup, 8 cute contact icons, scroll-to-hide keypad, and **10 color themes**.
+- **Live Caller ID & Floating Card:** Official `CallScreeningService` + Realme UI `PHONE_STATE` fallback + draggable white/cyan popup card.
+- **Calls-First with Exact Date & Time:** Clear badges and filters for **Outgoing**, **Missed**, **Dialed**, **Incoming**, **Spam**, **Blocked**, and **Unknown**.
+- **Clean Icon-Only Navigation:** Custom centered `64dp` 4-icon bar adapted for both **3-button** and **swipe gesture** navigation, plus a themed status bar backdrop.
+- **Smart Search:** Syncs phone contacts locally, supports **T9 dialpad search** (`7642` → `Rohan`), fuzzy matching, and fast parallel online lookup.
+- **Opt-In Call Recorder:** `● Rec` / `■ Stop` button on the floating card during calls + saved `.m4a` manager under Settings.
+- **Play-Protect-Safe Spam SMS Checker:** Share any suspicious SMS/WhatsApp message → **CallerLens** or paste it under **Settings → Check Spam SMS**.
+- **Cyan Default + 10 Color Themes** & **Scroll-to-Hide Keypad**.
+- **8 Cute Contact Icons** & **Optional Zero-Login Gmail `.vcf` Backup**.

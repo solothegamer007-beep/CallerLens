@@ -58,6 +58,37 @@ class MainActivity : AppCompatActivity() {
         }
 
         autoSyncContactsIfNeeded()
+        handleSharedTextIntent(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleSharedTextIntent(intent)
+    }
+
+    private fun handleSharedTextIntent(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_SEND || intent.type != "text/plain") return
+        val text = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.trim().orEmpty()
+        if (text.isEmpty()) return
+
+        val verdict = com.callerlens.app.data.SpamMessageAnalyzer.analyze(
+            sender = "Shared Message",
+            body = text,
+            isKnownContact = false,
+            isBlockedSender = false
+        )
+        if (verdict.isSpam) {
+            CallerLensApp.get().database.logSpamMessage("Shared SMS", text.take(240), verdict.reason, verdict.score)
+        }
+        val title = if (verdict.isSpam) "⚠ SPAM / SCAM ALERT (${verdict.score}/100)" else "✓ Looks Safe (${verdict.score}/100)"
+        val body = if (verdict.isSpam) "Reasons:\n${verdict.reason}\n\nMessage:\n$text"
+        else "No common scam or phishing patterns found.\n\nMessage:\n$text"
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(body)
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     fun applyCurrentTheme() {

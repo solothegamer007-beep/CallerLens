@@ -115,6 +115,9 @@ class SettingsFragment : Fragment() {
             (activity as? MainActivity)?.openDirectoryScreen()
         }
 
+        binding.btnCallRecordings.setOnClickListener { showCallRecorderDialog() }
+        binding.btnCheckSpamSms.setOnClickListener { showCheckSpamSmsDialog() }
+
         // Optional Gmail Connect & vCard Backup (NO forced login!)
         binding.btnConnectGmail.setOnClickListener { showOptionalGmailPicker() }
         binding.btnUploadBackup.setOnClickListener {
@@ -445,9 +448,6 @@ class SettingsFragment : Fragment() {
             CheckItem("Contacts Sync Access", "Sync saved names instantly", PermissionHelper.hasContactsPermission(ctx)) {
                 permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
             },
-            CheckItem("Spam SMS Protection", "Popup warnings for scam SMS", PermissionHelper.hasSmsPermission(ctx)) {
-                permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
-            },
             CheckItem("Popup Notifications", "Show caller name at top of screen", PermissionHelper.hasNotificationPermission(ctx)) {
                 permissionLauncher.launch(PermissionHelper.requiredRuntimePermissions())
             },
@@ -476,6 +476,99 @@ class SettingsFragment : Fragment() {
             row.setupActionBtn.setOnClickListener { item.action() }
             container.addView(row.root)
         }
+    }
+
+    private fun showCallRecorderDialog() {
+        val ctx = requireContext()
+        val recording = com.callerlens.app.service.CallRecorderService.isRecording
+        val files = com.callerlens.app.service.CallRecorderService.listRecordings(ctx)
+
+        val options = mutableListOf<String>()
+        options.add(if (recording) "■ Stop Current Recording" else "● Start Recording Now (Use Speakerphone)")
+        files.take(15).forEach { f ->
+            val kb = (f.length() / 1024).coerceAtLeast(1)
+            options.add("▶ ${f.name.removePrefix("CallerLens_")} (${kb} KB)")
+        }
+
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("Call Recorder (${files.size} saved)")
+            .setItems(options.toTypedArray()) { _, idx ->
+                if (idx == 0) {
+                    if (recording) {
+                        com.callerlens.app.service.CallRecorderService.stop(ctx)
+                    } else if (!PermissionHelper.hasRecordAudioPermission(ctx)) {
+                        permissionLauncher.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO))
+                        Toast.makeText(ctx, "Allow Microphone permission, then tap Start again", Toast.LENGTH_LONG).show()
+                    } else {
+                        com.callerlens.app.service.CallRecorderService.start(ctx, "Call")
+                    }
+                } else {
+                    val file = files[idx - 1]
+                    showRecordingActions(file)
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showRecordingActions(file: java.io.File) {
+        val ctx = requireContext()
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(file.name)
+            .setItems(arrayOf("Play Recording", "Share / Upload", "Delete")) { _, which ->
+                when (which) {
+                    0 -> {
+                        val play = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "audio/*")
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        try { startActivity(play) } catch (_: Exception) {
+                            Toast.makeText(ctx, "No audio player app found", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    1 -> {
+                        val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "audio/mp4"
+                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(android.content.Intent.createChooser(share, "Share Call Recording"))
+                    }
+                    2 -> {
+                        if (file.delete()) Toast.makeText(ctx, "Deleted", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showCheckSpamSmsDialog() {
+        val ctx = requireContext()
+        val input = android.widget.EditText(ctx).apply {
+            hint = "Paste any suspicious SMS or WhatsApp message..."
+            minLines = 3
+            setPadding(36, 24, 36, 24)
+        }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle("Check Spam / Scam Message")
+            .setMessage("Tip: You can also tap Share on any message and pick CallerLens.")
+            .setView(input)
+            .setPositiveButton("Scan") { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.isEmpty()) return@setPositiveButton
+                val verdict = com.callerlens.app.data.SpamMessageAnalyzer.analyze("Manual Check", text, false, false)
+                if (verdict.isSpam) {
+                    CallerLensApp.get().database.logSpamMessage("Manual Check", text.take(240), verdict.reason, verdict.score)
+                }
+                MaterialAlertDialogBuilder(ctx)
+                    .setTitle(if (verdict.isSpam) "⚠ SPAM / SCAM (${verdict.score}/100)" else "✓ Looks Safe (${verdict.score}/100)")
+                    .setMessage(if (verdict.isSpam) verdict.reason else "No common scam or phishing patterns found.")
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun buildApiConfigFromUi(): ApiConfig = ApiConfig(

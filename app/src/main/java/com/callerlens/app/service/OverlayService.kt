@@ -124,9 +124,30 @@ class OverlayService : Service() {
         val locationText = view.findViewById<TextView>(R.id.overlayLocation)
         val spamReasonBox = view.findViewById<LinearLayout>(R.id.overlaySpamReasonBox)
         val spamReasonText = view.findViewById<TextView>(R.id.overlaySpamReason)
+        val btnRecord = view.findViewById<TextView>(R.id.overlayBtnRecord)
         val btnCopy = view.findViewById<TextView>(R.id.overlayBtnCopy)
         val btnSpam = view.findViewById<TextView>(R.id.overlayBtnSpam)
         val btnDismiss = view.findViewById<TextView>(R.id.overlayBtnDismiss)
+
+        fun updateRecButton() {
+            val rec = CallRecorderService.isRecording
+            btnRecord.text = if (rec) "■ Stop" else "● Rec"
+            btnRecord.setTextColor(if (rec) Color.WHITE else Color.parseColor("#DC2626"))
+            btnRecord.setBackgroundResource(if (rec) R.drawable.bg_pill_blue else R.drawable.bg_pill_neutral)
+        }
+        updateRecButton()
+        btnRecord.setOnClickListener {
+            if (isPreview) {
+                Toast.makeText(this, "Preview: taps start/stop call recording", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (!com.callerlens.app.util.PermissionHelper.hasRecordAudioPermission(this)) {
+                Toast.makeText(this, "Open CallerLens → Settings → Allow Microphone to record", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            CallRecorderService.toggle(this, info.displayName.ifBlank { info.rawNumber })
+            updateRecButton()
+        }
 
         val accentColor = if (info.spamLevel == SpamLevel.NORMAL) {
             com.callerlens.app.util.ThemeManager.current().primary

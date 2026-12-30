@@ -52,6 +52,9 @@ class ActionReceiver : BroadcastReceiver() {
             ACTION_DISMISS_OVERLAY -> {
                 OverlayService.dismiss(context)
             }
+            ACTION_STOP_RECORDING -> {
+                CallRecorderService.stop(context)
+            }
         }
     }
 
@@ -59,6 +62,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val ACTION_BLOCK = "com.callerlens.app.ACTION_BLOCK"
         const val ACTION_MARK_SAFE = "com.callerlens.app.ACTION_MARK_SAFE"
         const val ACTION_DISMISS_OVERLAY = "com.callerlens.app.ACTION_DISMISS_OVERLAY"
+        const val ACTION_STOP_RECORDING = "com.callerlens.app.ACTION_STOP_RECORDING"
         const val EXTRA_NUMBER = "extra_number"
         const val EXTRA_NAME = "extra_name"
     }

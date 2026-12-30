@@ -12,11 +12,19 @@ android {
         applicationId = "com.callerlens.app"
         minSdk = 31
         targetSdk = 35
-        versionCode = 4
-        versionName = "4.0.0"
+        versionCode = 5
+        versionName = "5.0.0"
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
@@ -27,7 +35,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Sign release APK with debug key so it installs cleanly via sideload
+            // Keep existing debug keystore with v1+v2+v3 so prior installs upgrade cleanly
             signingConfig = signingConfigs.getByName("debug")
         }
         debug {
